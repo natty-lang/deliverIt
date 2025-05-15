@@ -10,6 +10,7 @@ import { dd } from './datadog.js';
 import {
 	apiLogger,
 	errorHandler,
+	registerShop,
 	webhooksApiLogger,
 } from './middlewares/index.js';
 import shopify from './shopify.js';
@@ -34,6 +35,7 @@ app.get(shopify.config.auth.path, shopify.auth.begin());
 app.get(
 	shopify.config.auth.callbackPath,
 	shopify.auth.callback(),
+	registerShop,
 	shopify.redirectToShopifyOrAppRoot()
 );
 
@@ -63,6 +65,19 @@ app.use(
 );
 
 app.use(serveStatic(STATIC_PATH, { index: false }));
+
+app.use('/exitiframe', shopify.ensureInstalledOnShop(), async (_req, res) => {
+	const htmlContent = readFileSync(join(STATIC_PATH, 'index.html'), 'utf-8');
+	const transformedHtml = htmlContent.replace(
+		/%SHOPIFY_API_KEY%/g,
+		config('ShopifyApiKey')
+	);
+
+	res
+		.status(HTTP_CODES.SUCCESS)
+		.set('Content-Type', 'text/html')
+		.send(transformedHtml);
+});
 
 app.use('/*', shopify.ensureInstalledOnShop(), async (_req, res) => {
 	const htmlContent = readFileSync(join(STATIC_PATH, 'index.html'), 'utf-8');

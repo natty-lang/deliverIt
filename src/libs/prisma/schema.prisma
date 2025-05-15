@@ -24,3 +24,35 @@ model session {
   collaborator  Boolean?
   emailVerified Boolean?
 }
+
+model Installation {
+  id        Int       @id @default(autoincrement()) @db.UnsignedInt
+  domain    String
+  courier   Courier   @default(HFD)
+  settings  Settings?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([domain, courier])
+}
+
+model Settings {
+  id              Int             @id @default(autoincrement()) @db.UnsignedInt
+  installation    Installation    @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  installationId  Int             @unique
+  clientId        String          @default("")
+  clientSecret    String?         @db.Text
+  automaticMethod AutomaticMethod @default(ORDER_CREATED)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+enum Courier {
+  HFD
+}
+
+enum AutomaticMethod {
+  ORDER_CREATED
+  FULFILLMENT_CREATED
+  DELAYED
+}
