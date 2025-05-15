@@ -30,8 +30,6 @@ model Installation {
   domain    String
   courier   Courier   @default(HFD)
   settings  Settings?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
 
   @@unique([domain, courier])
 }
@@ -40,8 +38,6 @@ model Settings {
   id              Int             @id @default(autoincrement()) @db.UnsignedInt
   installation    Installation    @relation(fields: [installationId], references: [id], onDelete: Cascade)
   installationId  Int             @unique
-  clientId        String          @default("")
-  clientSecret    String?         @db.Text
   automaticMethod AutomaticMethod @default(ORDER_CREATED)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt

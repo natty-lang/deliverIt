@@ -1,5 +1,7 @@
 export type CreateDeliveryRequest = {
 	orderId: string;
+	fulfillmentOrderId: string;
+	locationId: string;
 	deliveryType: number;
 	cargoType: number;
 	packages: number;
