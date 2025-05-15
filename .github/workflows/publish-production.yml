@@ -1,0 +1,77 @@
+name: Publish Production
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    name: Build
+    steps:
+      - name: git-checkout
+        uses: actions/checkout@v4
+
+      - name: checkout Production
+        run: |
+          git fetch --all
+          git checkout Production
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          registry-url: "https://registry.npmjs.org"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            src/package-lock.json
+            src/frontend/package-lock.json
+
+      - name: Node and NPM Version
+        run: |
+          node -v 
+          npm -v
+
+      - name: Install dependencies
+        run: |
+          npm install
+          cd src && npm install
+          cd frontend && npm install
+
+      - name: Build Frontend
+        working-directory: ./src/frontend
+        run: npm run build
+
+      - name: TSC
+        working-directory: ./src
+        run: tsc
+
+      - name: Build Backend
+        working-directory: ./src
+        run: npm run src-build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-folder
+          path: ./dist/
+
+  deploy:
+    runs-on: ubuntu-latest
+    name: Deploy
+    needs: build
+    steps:
+      - name: git-checkout
+        uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-folder
+          path: ./dist/
+
+      - name: Push Production
+        uses: s0/git-publish-subdir-action@develop #https://github.com/marketplace/actions/push-git-subdirectory-as-branch
+        env:
+          REPO: self
+          BRANCH: server-production # The branch name where you want to push the assets
+          FOLDER: dist # The directory where your assets are generated
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # GitHub will automatically add this - you don't need to bother getting a token
+          MESSAGE: "Build: ({sha}) {msg}" # The commit message

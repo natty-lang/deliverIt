@@ -1,0 +1,61 @@
+{
+	"name": "shopify-app-template-node",
+	"private": true,
+	"license": "UNLICENSED",
+	"scripts": {
+		"dev": "cross-env NODE_ENV=development tsx watch index.ts --ignore ./frontend",
+		"src-build": "npm run copyfiles && npm run tsxtojsx",
+		"copyfiles": "copyfiles \"**/*\" --exclude \"**/*.ts\" --exclude \"**/*.tsx\" --exclude \"**/node_modules/**\" ../dist",
+		"tsxtojsx": "node gulpfile.js",
+		"serve": "cross-env NODE_ENV=production node index.js",
+		"prisma": "prisma",
+		"codegen": "graphql-codegen",
+		"codegen-admin": "npm run codegen -- --project=admin && npm run codegen-imports",
+		"codegen-storefront": "npm run codegen -- --project=storefront && npm run codegen-imports",
+		"codegen-imports": "node ts-handle-d-files.js",
+		"graphql-codegen": "npm run codegen-admin && npm run codegen-storefront && npm run codegen-imports"
+	},
+	"type": "module",
+	"engines": {
+		"node": "v22.14.0",
+		"npm": "10.9.2"
+	},
+	"prisma": {
+		"schema": "libs/prisma/schema.prisma"
+	},
+	"dependencies": {
+		"@datadog/datadog-api-client": "^1.34.1",
+		"@prisma/client": "^6.7.0",
+		"@shopify/admin-api-client": "^1.0.8",
+		"@shopify/shopify-app-express": "^5.0.17",
+		"@shopify/shopify-app-session-storage-prisma": "^6.0.6",
+		"@shopify/storefront-api-client": "^1.0.7",
+		"axios": "^1.9.0",
+		"compression": "^1.8.0",
+		"cors": "^2.8.5",
+		"cross-env": "^7.0.3",
+		"dotenv": "^16.5.0",
+		"express-http-context": "^2.0.1",
+		"serve-static": "^2.2.0",
+		"uuid": "^11.1.0",
+		"zod": "^3.24.4"
+	},
+	"devDependencies": {
+		"@shopify/api-codegen-preset": "^1.1.7",
+		"@types/cors": "^2.8.18",
+		"@types/express": "^5.0.1",
+		"@types/gulp": "^4.0.17",
+		"@types/node": "^22.15.17",
+		"@types/react": "^18.3.12",
+		"@types/react-dom": "^18.3.1",
+		"@types/serve-static": "^1.15.7",
+		"@types/uuid": "^10.0.0",
+		"copyfiles": "^2.4.1",
+		"gulp": "^5.0.0",
+		"gulp-replace": "^1.1.4",
+		"nodemon": "^3.1.10",
+		"prisma": "^6.7.0",
+		"tsx": "^4.19.4",
+		"typescript": "^5.8.3"
+	}
+}

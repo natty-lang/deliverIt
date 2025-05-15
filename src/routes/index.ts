@@ -1,0 +1,24 @@
+import type { Router } from 'express';
+import { asyncHandler } from '../middlewares/index.js';
+import type {
+	BoaRouteHandler,
+	ExpressRouteHandler,
+	RouteHandler,
+} from '../types/routes.types.js';
+
+export { exampleRouter } from './example-router.js';
+
+// Helper function to wrap all route handlers with built-in error handling
+export function registerRoutes(router: Router, routes: RouteHandler[]) {
+	for (const route of routes) {
+		const routeConfig: [
+			string,
+			...ExpressRouteHandler[],
+			// biome-ignore lint/suspicious/noExplicitAny: <explanation>
+			BoaRouteHandler<any, any, any, any, any>,
+		] = [route.path, ...(route.middlewares || []), asyncHandler(route.handler)];
+
+		router[route.method](...routeConfig);
+	}
+	return router;
+}

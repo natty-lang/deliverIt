@@ -1,0 +1,38 @@
+name: TypeScript Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  typescript-check:
+    runs-on: ubuntu-latest
+    name: TypeScript Check
+    steps:
+      - name: git-checkout
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          registry-url: "https://registry.npmjs.org"
+          cache: "npm"
+          cache-dependency-path: |
+            package-lock.json
+            src/package-lock.json
+            src/frontend/package-lock.json
+
+      - name: Node and NPM Version
+        run: |
+          node -v 
+          npm -v
+
+      - name: Install dependencies
+        run: |
+          npm install
+          cd src && npm install
+          cd frontend && npm install
+
+      - name: Run TypeScript Compiler
+        working-directory: ./src
+        run: tsc --noEmit

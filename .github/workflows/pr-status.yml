@@ -1,0 +1,118 @@
+name: PR Status
+on:
+  workflow_run:
+    workflows: 
+      - "Lint Check"
+      - "TypeScript Check"
+    types:
+      - completed
+jobs:
+  check-status:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      checks: read
+    steps:
+      - name: Get PR Details
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            
+            // Get workflow run details
+            const workflowRun = context.payload.workflow_run;
+            console.log('Workflow run details:', JSON.stringify(workflowRun, null, 2));
+            
+            if (!workflowRun) {
+              console.log("No workflow run information found.");
+              return;
+            }
+            // Find the associated PR
+            const { data: pulls } = await github.rest.pulls.list({
+              owner,
+              repo,
+              state: "open",
+              head: workflowRun.head_branch
+            });
+            if (!pulls.length) {
+              console.log(`No matching PR found for branch ${workflowRun.head_branch}`);
+              return;
+            }
+            const pr = pulls[0];
+            console.log(`Found PR #${pr.number} for branch ${workflowRun.head_branch}`);
+            // Get all check runs for the commit
+            const { data: checksResponse } = await github.rest.checks.listForRef({
+              owner,
+              repo,
+              ref: workflowRun.head_sha
+            });
+            // Log all found check runs for debugging
+            console.log('Found check runs:', checksResponse.check_runs.map(c => ({
+              name: c.name,
+              conclusion: c.conclusion,
+              status: c.status
+            })));
+            
+            // Find the specific check runs we care about
+            const lintCheck = checksResponse.check_runs.find(c => c.name.toLowerCase().includes('lint'));
+            const typeCheck = checksResponse.check_runs.find(c => c.name.toLowerCase().includes('typescript'));
+            
+            console.log('Lint check:', lintCheck?.conclusion);
+            console.log('TypeScript check:', typeCheck?.conclusion);
+
+            // Check if both checks are completed
+            if (!lintCheck || !typeCheck || 
+                lintCheck.status !== 'completed' || 
+                typeCheck.status !== 'completed') {
+              console.log('Not all checks have completed yet. Waiting...');
+              return;
+            }
+            
+            // Determine failed checks
+            const failedChecks = [];
+            if (lintCheck.conclusion === 'failure') failedChecks.push('Lint Check');
+            if (typeCheck.conclusion === 'failure') failedChecks.push('TypeScript Check');
+            
+            if (failedChecks.length > 0) {
+              console.log(`Failed checks: ${failedChecks.join(", ")}`);
+              
+              // Create or update review requesting changes
+              await github.rest.pulls.createReview({
+                owner,
+                repo,
+                pull_number: pr.number,
+                event: "REQUEST_CHANGES",
+                body: [
+                  "### ❌ Checks Failed",
+                  "",
+                  "The following checks have failed:",
+                  "",
+                  failedChecks.map(check => `- ${check}`).join("\n"),
+                  "",
+                  "Please fix these issues and update the PR."
+                ].join("\n")
+              });
+            } else {
+              console.log("All checks passed");
+              
+              // Find and dismiss any existing bot reviews
+              const { data: reviews } = await github.rest.pulls.listReviews({
+                owner,
+                repo,
+                pull_number: pr.number
+              });
+              const botReviews = reviews.filter(r => 
+                r.user.type === "Bot" && 
+                r.state === "CHANGES_REQUESTED"
+              );
+              for (const review of botReviews) {
+                await github.rest.pulls.dismissReview({
+                  owner,
+                  repo,
+                  pull_number: pr.number,
+                  review_id: review.id,
+                  message: "✅ All checks have passed!"
+                });
+              }
+            }

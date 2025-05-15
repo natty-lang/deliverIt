@@ -1,0 +1,30 @@
+{
+	"name": "boa-frontend-template-react",
+	"private": true,
+	"license": "UNLICENSED",
+	"scripts": {
+		"build": "vite build",
+		"dev": "vite",
+		"coverage": "vitest run --coverage"
+	},
+	"type": "module",
+	"engines": {
+		"node": "v22.14.0",
+		"npm": "10.9.2"
+	},
+	"dependencies": {
+		"@shopify/app-bridge-react": "^4.1.10",
+		"@shopify/polaris": "^13.9.5",
+		"@tanstack/react-query": "^5.76.0",
+		"@vitejs/plugin-react": "^4.4.1",
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1",
+		"react-router-dom": "^6.26.2",
+		"vite": "^5.4.0"
+	},
+	"devDependencies": {
+		"@types/react": "^18.3.12",
+		"@types/react-dom": "^18.3.1",
+		"typescript": "^5.8.3"
+	}
+}
