@@ -6,8 +6,6 @@ import type {
 	CreateDeliveryResponse,
 	GetShippingLabelRequest,
 	GetShippingLabelResponse,
-	UpdateDeliveryRequest,
-	UpdateDeliveryResponse,
 } from '../../types/couriers/index.js';
 
 export abstract class DeliveryCourier {
@@ -16,18 +14,9 @@ export abstract class DeliveryCourier {
 		request: CreateDeliveryRequest
 	): Promise<CreateDeliveryResponse>;
 
-	abstract getShippingLabel(
-		session: Session,
-		request: GetShippingLabelRequest
-	): Promise<GetShippingLabelResponse>;
+	abstract getShippingLabel(request: GetShippingLabelRequest): Promise<Buffer>;
 
 	abstract cancelDelivery(
-		session: Session,
 		request: CancelDeliveryRequest
 	): Promise<CancelDeliveryResponse>;
-
-	abstract updateDelivery(
-		session: Session,
-		request: UpdateDeliveryRequest
-	): Promise<UpdateDeliveryResponse>;
 }

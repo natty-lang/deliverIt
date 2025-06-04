@@ -37,7 +37,7 @@ model Installation {
 model Settings {
   id              Int             @id @default(autoincrement()) @db.UnsignedInt
   installation    Installation    @relation(fields: [installationId], references: [id], onDelete: Cascade)
-  installationId  Int             @unique
+  installationId  Int             @unique @db.UnsignedInt
   automaticMethod AutomaticMethod @default(ORDER_CREATED)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -51,4 +51,5 @@ enum AutomaticMethod {
   ORDER_CREATED
   FULFILLMENT_CREATED
   DELAYED
+  MANUAL
 }

@@ -12,4 +12,44 @@
  * 
  */
 // Delete this line when you have your first exported query
-export const deleteMeQuery = '';
+
+export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
+  query FulfillmentOrderShow(
+    $id: ID!,
+    $tokenNamespace: String!,
+    $tokenKey: String!,
+    $clientIdNamespace: String!,
+    $clientIdKey: String!
+  ) {
+    result: fulfillmentOrder(id: $id) {
+      assignedLocation {
+        location {
+          id
+          token: metafield(namespace: $tokenNamespace, key: $tokenKey) {
+            value
+          }
+          clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {
+            value
+          }
+        }
+      }
+      orderId
+      orderName
+      destination {
+        address1
+        address2
+        city
+        phone
+        firstName
+        lastName
+        email
+      }
+      lineItems(first: 250) {
+        nodes {
+          sku
+          totalQuantity
+        }
+      }
+    }
+  }
+`;

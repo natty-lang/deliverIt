@@ -13,6 +13,8 @@ const map = {
 	useLocalLogs: process.env.USE_LOCAL_LOGS || 'false',
 	appHandle: process.env.APP_HANDLE,
 	timezone: process.env.TZ,
+	hfdApiUrl: process.env.HFD_API_URL,
+	hfdTrackingBaseUrl: process.env.HFD_TRACKING_URL,
 } as const;
 
 export function config(key: keyof typeof map): string {

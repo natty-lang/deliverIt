@@ -2,6 +2,7 @@ import { $Enums } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import { db } from '../db.js';
 import type { Session } from '../session.js';
+import { config } from '../utils/config.js';
 
 export async function registerShop(
 	req: Request,
@@ -20,9 +21,7 @@ export async function registerShop(
 		create: {
 			domain: session.shop,
 			settings: {
-				create: {
-					clientId: '',
-				},
+				create: {},
 			},
 		},
 	});
