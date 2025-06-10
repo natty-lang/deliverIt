@@ -1,6 +1,6 @@
 import {
 	COURIERS,
-	HFD_METAFIELD,
+	HFD_LOCATION_METAFIELDS_DEFINITIONS,
 	HFD_ORDER_METAFIELD,
 	HTTP_CODES,
 } from '../constants.js';
@@ -30,8 +30,12 @@ import type { MetafieldsSetInput } from '../types/generated/admin/admin.types.js
 import type { OrderShipmentMetafieldValue } from '../types/orders.types.js';
 import type { SendOrdersBulkBody } from '../types/send-orders-router.types.js';
 import type { OrderEdit } from '../types/shopify.rest.types.js';
-import { gidToRestId, restIdToGid } from '../utils/index.js';
-import { getFulfillmentOrderData } from './fulfillment-create-controller.js';
+import {
+	getHFDLocationTokenAndClientId,
+	gidToRestId,
+	restIdToGid,
+} from '../utils/index.js';
+import { getSettingsByDomainAndCourier } from './app-controller.js';
 import * as fulfillmentOrdersController from './fulfillment-orders-controller.js';
 import {
 	getHFDFulfillmentService,
@@ -62,11 +66,17 @@ export async function sendOrdersToHfd(
 			const getFulfillmentOrdersInput: FulfillmentOrdersByOrderIdQueryVariables =
 				{
 					orderId: order.id,
-					tokenNamespace: HFD_METAFIELD.TOKEN_NAMESPACE,
-					tokenKey: HFD_METAFIELD.TOKEN_KEY,
-					clientIdNamespace: HFD_METAFIELD.CLIENT_ID_NAMESPACE,
-					clientIdKey: HFD_METAFIELD.CLIENT_ID_KEY,
+					tokenNamespace:
+						HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+					tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+					clientIdNamespace:
+						HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+					clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
 					shipmentKey: HFD_ORDER_METAFIELD.KEY,
+					expressDeliveryToken:
+						HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+					expressDeliveryClientId:
+						HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
 				};
 			const graphqlOrder = await graphql<FulfillmentOrdersByOrderIdQuery>(
 				session,
@@ -109,11 +119,16 @@ export async function handleOrderEdit(session: Session, order: OrderEdit) {
 	}
 	const orderInput: FulfillmentOrdersByOrderIdQueryVariables = {
 		orderId: restIdToGid(order.id, 'Order'),
-		tokenNamespace: HFD_METAFIELD.TOKEN_NAMESPACE,
-		tokenKey: HFD_METAFIELD.TOKEN_KEY,
+		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
 		shipmentKey: HFD_ORDER_METAFIELD.KEY,
-		clientIdNamespace: HFD_METAFIELD.CLIENT_ID_NAMESPACE,
-		clientIdKey: HFD_METAFIELD.CLIENT_ID_KEY,
+		clientIdNamespace:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+		expressDeliveryToken:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+		expressDeliveryClientId:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
 	};
 	const graphqlOrder = await graphql<FulfillmentOrdersByOrderIdQuery>(
 		session,
@@ -143,21 +158,37 @@ export async function handleOrderEdit(session: Session, order: OrderEdit) {
 		});
 		return;
 	}
+	const settings = await getSettingsByDomainAndCourier(
+		session.shop,
+		COURIERS.HFD
+	);
 	for (const fulfillmentOrder of relevantFulfillmentOrders) {
-		const hfd = new HFD();
-		const fulfillmentOrderDeliveryData = deliveryData.find(
-			(delivery) =>
-				Number(delivery.fulfillmentOrderId) === Number(fulfillmentOrder.id)
-		);
-		const createDeliveryInput = hfd.setDeliveryInput(
-			graphqlOrder,
-			fulfillmentOrder
-		);
-		await hfd.updateDelivery(session, {
-			token: fulfillmentOrder.assignedLocation?.location?.token?.value ?? '',
-			...createDeliveryInput,
-			trackingNumber: fulfillmentOrderDeliveryData?.trackingNumber ?? '', // '' is added for typescript, all relevantFulfillmentOrders has fulfillmentOrderDeliveryData
-		});
+		try {
+			const hfd = new HFD();
+			const fulfillmentOrderDeliveryData = deliveryData.find(
+				(delivery) =>
+					Number(delivery.fulfillmentOrderId) === Number(fulfillmentOrder.id)
+			);
+			const createDeliveryInput = hfd.setDeliveryInput(
+				graphqlOrder,
+				fulfillmentOrder
+			);
+			const { token } = getHFDLocationTokenAndClientId(
+				fulfillmentOrder.assignedLocation?.location,
+				settings?.expressDeliveryName,
+				graphqlOrder.shippingLines?.nodes[0]?.title
+			);
+			await hfd.updateDelivery(session, {
+				token: token,
+				...createDeliveryInput,
+				trackingNumber: fulfillmentOrderDeliveryData?.trackingNumber ?? '', // '' is added for typescript, all relevantFulfillmentOrders has fulfillmentOrderDeliveryData
+			});
+		} catch (error) {
+			dd({
+				message: `Order ${order.id} has error: ${error instanceof Error && error.message}`,
+				status: 'error',
+			});
+		}
 	}
 }
 

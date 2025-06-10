@@ -1,4 +1,7 @@
-import { HFD_METAFIELD, HTTP_CODES } from '../constants.js';
+import {
+	HFD_LOCATION_METAFIELDS_DEFINITIONS,
+	HTTP_CODES,
+} from '../constants.js';
 import { HFD } from '../services/courier/HFD.js';
 import { graphql } from '../services/shopify/graphql/graphql.js';
 import { GET_FULFILLMENT_ORDER_DETAILS } from '../services/shopify/graphql/queries.js';
@@ -28,10 +31,15 @@ export async function getHFDShippingLabel(
 	const { shippingNumber, fulfillmentOrderId } = req.params;
 	const fulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
 		id: restIdToGid(fulfillmentOrderId, 'FulfillmentOrder'),
-		tokenNamespace: HFD_METAFIELD.TOKEN_NAMESPACE,
-		tokenKey: HFD_METAFIELD.TOKEN_KEY,
-		clientIdNamespace: HFD_METAFIELD.CLIENT_ID_NAMESPACE,
-		clientIdKey: HFD_METAFIELD.CLIENT_ID_KEY,
+		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+		clientIdNamespace:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+		expressDeliveryToken:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+		expressDeliveryClientId:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
 	};
 	const fulfillmentOrder = await graphql<FulfillmentOrderShowQuery>(
 		session,

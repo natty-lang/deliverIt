@@ -1,6 +1,6 @@
 import {
 	HFD_FULFILLMENT_SERVICE_HANDLE,
-	HFD_METAFIELD,
+	HFD_LOCATION_METAFIELDS_DEFINITIONS,
 	HFD_ORDER_METAFIELD,
 	SUBSCRIPTION_PLANS,
 } from '../constants.js';
@@ -28,8 +28,7 @@ import type {
 	FulfillmentServiceUpdateMutationVariables,
 	ShopFulfillmentServicesQuery,
 } from '../types/generated/admin/admin.generated.js';
-import { config } from '../utils/config.js';
-import { checkAppSubscription } from '../utils/subscription-check.js';
+import { checkAppSubscription, config } from '../utils/index.js';
 import { getSettingsByDomainAndCourier } from './app-controller.js';
 import { sendToHfd } from './fulfillment-orders-controller.js';
 
@@ -138,11 +137,16 @@ export async function send3PLFulfillmentOrder(
 
 	const getFulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
 		id: fulfillmentOrderId,
-		tokenNamespace: HFD_METAFIELD.TOKEN_NAMESPACE,
-		tokenKey: HFD_METAFIELD.TOKEN_KEY,
-		clientIdNamespace: HFD_METAFIELD.CLIENT_ID_NAMESPACE,
-		clientIdKey: HFD_METAFIELD.CLIENT_ID_KEY,
+		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+		clientIdNamespace:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
 		shipmentKey: HFD_ORDER_METAFIELD.KEY,
+		expressDeliveryToken:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+		expressDeliveryClientId:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
 	};
 	const graphqlFulfillmentOrder = await graphql<FulfillmentOrderShowQuery>(
 		session,

@@ -1,6 +1,6 @@
 import {
 	COURIERS,
-	HFD_METAFIELD,
+	HFD_LOCATION_METAFIELDS_DEFINITIONS,
 	HFD_ORDER_METAFIELD,
 	HTTP_CODES,
 } from '../constants.js';
@@ -27,7 +27,12 @@ import type {
 	FulfillmentOrderCancellation,
 	OrderEdit,
 } from '../types/shopify.rest.types.js';
-import { config, gidToRestId } from '../utils/index.js';
+import {
+	config,
+	getHFDLocationTokenAndClientId,
+	gidToRestId,
+} from '../utils/index.js';
+import { getSettingsByDomainAndCourier } from './app-controller.js';
 import * as fulfillmentController from './fulfillments-controller.js';
 import * as ordersController from './orders-controller.js';
 
@@ -35,13 +40,19 @@ export async function cancelFulfillmentOrder(
 	session: Session,
 	fulfillmentOrder: FulfillmentOrderCancellation['fulfillment_order']
 ) {
+	const settings = await getSettingsByDomainAndCourier(session.shop);
 	const fulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
 		id: fulfillmentOrder.id,
-		tokenNamespace: HFD_METAFIELD.TOKEN_NAMESPACE,
-		tokenKey: HFD_METAFIELD.TOKEN_KEY,
-		clientIdNamespace: HFD_METAFIELD.CLIENT_ID_NAMESPACE,
-		clientIdKey: HFD_METAFIELD.CLIENT_ID_KEY,
+		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+		clientIdNamespace:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
 		shipmentKey: HFD_ORDER_METAFIELD.KEY,
+		expressDeliveryToken:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+		expressDeliveryClientId:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
 	};
 	const graphqlFulfillmentOrder = await graphql<FulfillmentOrderShowQuery>(
 		session,
@@ -64,8 +75,11 @@ export async function cancelFulfillmentOrder(
 		});
 		return { success: false, message: responseMessage };
 	}
-	const token =
-		graphqlFulfillmentOrder.assignedLocation?.location?.token?.value;
+	const { token } = getHFDLocationTokenAndClientId(
+		graphqlFulfillmentOrder.assignedLocation?.location,
+		settings?.expressDeliveryName,
+		graphqlFulfillmentOrder.order.shippingLines?.nodes[0]?.title
+	);
 	if (!token) {
 		const responseMessage = 'Fulfillment order location has no HFD token';
 		dd({
@@ -114,10 +128,16 @@ export async function passOrderToHfd(
 ) {
 	const graphqlFulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
 		id: shipmentData.fulfillmentOrderId,
-		tokenNamespace: HFD_METAFIELD.TOKEN_NAMESPACE,
-		tokenKey: HFD_METAFIELD.TOKEN_KEY,
-		clientIdNamespace: HFD_METAFIELD.CLIENT_ID_NAMESPACE,
-		clientIdKey: HFD_METAFIELD.CLIENT_ID_KEY,
+		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+		clientIdNamespace:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+		shipmentKey: HFD_ORDER_METAFIELD.KEY,
+		expressDeliveryToken:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+		expressDeliveryClientId:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
 	};
 	const graphqlFulfillmentOrder = await graphql<FulfillmentOrderShowQuery>(
 		session,

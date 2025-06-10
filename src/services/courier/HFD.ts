@@ -1,4 +1,9 @@
-import { HFD_METAFIELD } from '../../constants.js';
+import type { Settings } from '@prisma/client';
+import {
+	COURIERS,
+	HFD_LOCATION_METAFIELDS_DEFINITIONS,
+} from '../../constants.js';
+import { getSettingsByDomainAndCourier } from '../../controllers/app-controller.js';
 import type {
 	GraphqlFulfillmentOrder,
 	GraphqlOrder,
@@ -23,6 +28,7 @@ import type {
 	FulfillmentOrderShowQueryVariables,
 } from '../../types/generated/admin/admin.generated.js';
 import { config } from '../../utils/config.js';
+import { getHFDLocationTokenAndClientId } from '../../utils/index.js';
 import { graphql } from '../shopify/graphql/graphql.js';
 import { GET_FULFILLMENT_ORDER_DETAILS } from '../shopify/graphql/queries.js';
 import { DeliveryCourier } from './DeliveryCourier.js';
@@ -32,7 +38,15 @@ export class HFD extends DeliveryCourier {
 		session: Session,
 		request: CreateDeliveryRequest
 	): Promise<CreateDeliveryResponse> {
-		const orderData = await this.getFulfillmentOrderData(session, request);
+		const settings = await getSettingsByDomainAndCourier(
+			session.shop,
+			COURIERS.HFD
+		);
+		const orderData = await this.getFulfillmentOrderData(
+			session,
+			request,
+			settings
+		);
 
 		const { data } = await monitoredAxios.post<HFDCreateDeliveryResponse>(
 			`${config('hfdApiUrl')}/create`,
@@ -121,22 +135,32 @@ export class HFD extends DeliveryCourier {
 
 	private async getFulfillmentOrderData(
 		session: Session,
-		request: CreateDeliveryRequest
+		request: CreateDeliveryRequest,
+		settings: Settings
 	) {
 		const variables: FulfillmentOrderShowQueryVariables = {
 			id: request.fulfillmentOrderId,
-			tokenNamespace: HFD_METAFIELD.TOKEN_NAMESPACE,
-			tokenKey: HFD_METAFIELD.TOKEN_KEY,
-			clientIdNamespace: HFD_METAFIELD.CLIENT_ID_NAMESPACE,
-			clientIdKey: HFD_METAFIELD.CLIENT_ID_KEY,
+			tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+			tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+			clientIdNamespace:
+				HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+			clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+			expressDeliveryToken:
+				HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+			expressDeliveryClientId:
+				HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
 		};
 		const order = await graphql<FulfillmentOrderShowQuery>(
 			session,
 			GET_FULFILLMENT_ORDER_DETAILS,
 			variables
 		);
-		const token = order.assignedLocation?.location?.token?.value;
-		const clientId = order.assignedLocation?.location?.clientId?.value;
+		const { token, clientId } = getHFDLocationTokenAndClientId(
+			order.assignedLocation?.location,
+			settings?.expressDeliveryName,
+			order.order.shippingLines?.nodes[0]?.title
+		);
+
 		if (!token || !clientId) {
 			throw new Error('HFD API Error: No token or clientId found');
 		}

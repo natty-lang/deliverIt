@@ -1,3 +1,4 @@
+import type { LocationMetafieldDefinition } from './types/app-settings.types.js';
 import type { FulfillmentEventStatus } from './types/shopify.graphql.types.js';
 
 export const HTTP_CODES = {
@@ -22,11 +23,38 @@ export const COURIERS = {
 	HFD: 'HFD',
 } as const;
 
-export const HFD_METAFIELD = {
-	TOKEN_NAMESPACE: 'boa_hfd',
-	TOKEN_KEY: 'token',
-	CLIENT_ID_NAMESPACE: 'boa_hfd',
-	CLIENT_ID_KEY: 'client_id',
+export const HFD_LOCATION_METAFIELDS_DEFINITIONS: {
+	[key: string]: LocationMetafieldDefinition;
+} = {
+	HFD_TOKEN: {
+		name: 'HFD Token',
+		namespace: 'boa_hfd',
+		key: 'token',
+		description: 'HFD Token',
+		type: 'single_line_text_field',
+	},
+
+	HFD_CLIENT_ID: {
+		name: 'HFD Client ID',
+		namespace: 'boa_hfd',
+		key: 'client_id',
+		description: 'HFD Client ID',
+		type: 'single_line_text_field',
+	},
+	HFD_EXPRESS_TOKEN: {
+		name: 'HFD Next Day Delivery Token',
+		namespace: 'boa_hfd',
+		key: 'next_day_delivery_token',
+		description: 'HFD Next Day Delivery Token',
+		type: 'single_line_text_field',
+	},
+	HFD_EXPRESS_CLIENT_ID: {
+		name: 'HFD Next Day Delivery Client ID',
+		namespace: 'boa_hfd',
+		key: 'next_day_delivery_client_id',
+		description: 'HFD Next Day Delivery Client ID',
+		type: 'single_line_text_field',
+	},
 } as const;
 
 export const HFD_ORDER_METAFIELD = {

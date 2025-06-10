@@ -1,7 +1,7 @@
 import { TitleBar } from '@shopify/app-bridge-react';
-import { EmptyState, Layout, Page } from '@shopify/polaris';
+import { Layout, Page } from '@shopify/polaris';
 import React from 'react';
-import { BoaFooter } from '../components/index.js';
+import { BoaFooter, SettingsForm } from '../components/index.js';
 
 export default function HomePage() {
 	return (
@@ -9,10 +9,7 @@ export default function HomePage() {
 			<TitleBar title="BOA Ideas" />
 			<Layout>
 				<Layout.Section>
-					<EmptyState
-						heading="BOA Ideas"
-						image="https://cdn.shopify.com/s/files/1/0262/4071/2726/files/emptystate-files.png"
-					/>
+					<SettingsForm />
 					<BoaFooter />
 				</Layout.Section>
 			</Layout>

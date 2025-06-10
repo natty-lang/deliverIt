@@ -23,6 +23,7 @@ import {
 	flowRouter,
 	hfdStatusesRouter,
 	sendOrdersRouter,
+	settingsRouter,
 	shippingsRouter,
 } from './routes/index.js';
 
@@ -73,8 +74,10 @@ app.use(
 	}),
 	shopify.validateAuthenticatedSession()
 );
-app.use('/api/shippings', shippingsRouter);
+
+app.use('/api/settings', settingsRouter);
 app.use('/api/hfd/admin/delivery', sendOrdersRouter);
+
 app.use(serveStatic(STATIC_PATH, { index: false }));
 
 app.use('/exitiframe', shopify.ensureInstalledOnShop(), async (_req, res) => {

@@ -19,6 +19,8 @@ export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
     $clientIdNamespace: String!
     $clientIdKey: String!
     $shipmentKey: String = "shipment_data"
+    $expressDeliveryToken: String!
+    $expressDeliveryClientId: String!
   ) {
     result: fulfillmentOrder(id: $id) {
       id
@@ -33,6 +35,25 @@ export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
           }
           clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {
             value
+          }
+          expressDeliveryToken: metafield(namespace: $tokenNamespace, key: $expressDeliveryToken) {
+            value
+          } 
+          expressDeliveryClientId: metafield(namespace: $clientIdNamespace, key: $expressDeliveryClientId) {
+            value
+          }
+        }
+      }
+      order {
+        id
+        shipmentData: metafield(namespace: $tokenNamespace, key: $shipmentKey) {
+          value
+        }
+        shippingLines(first: 1) {
+          nodes {
+            source
+            code
+            title
           }
         }
       }
@@ -120,6 +141,8 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
     $shipmentKey: String!
     $clientIdNamespace: String!
     $clientIdKey: String!
+    $expressDeliveryToken: String!
+    $expressDeliveryClientId: String!
   ) {
     result: order(id: $orderId) {
       id
@@ -127,6 +150,7 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
         nodes {
           source
           code
+          title
         }
       }
       shipmentData: metafield(namespace: $tokenNamespace, key: $shipmentKey) {
@@ -152,6 +176,12 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
               clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {
                 value
               }
+              expressDeliveryToken: metafield(namespace: $tokenNamespace, key: $expressDeliveryToken) {
+                value
+              }
+              expressDeliveryClientId: metafield(namespace: $clientIdNamespace, key: $expressDeliveryClientId) {
+                value
+              }
             }
           }
         }
@@ -172,6 +202,16 @@ query ShopFulfillmentServices {
   }
 }
 `;
+export const GET_LOCATION_METAFIELDS = `#graphql
+query GetMetafieldDefinitions {
+  result: metafieldDefinitions(first: 250, ownerType: LOCATION) {
+    nodes {
+      key
+      namespace
+      id
+    }
+  }
+}`;
 
 export const GET_FULFILLMENT_DETAILS = `#graphql
 query FulfillmentDetails($id: ID!, $tokenNamespace: String!, $tokenKey: String!, $clientIdNamespace: String!, $clientIdKey: String!, $orderMetafieldKey: String!) {

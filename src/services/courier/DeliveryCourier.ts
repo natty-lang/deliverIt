@@ -1,3 +1,4 @@
+import type { Settings } from '@prisma/client';
 import type { Session } from '../../session.js';
 import type {
 	CancelDeliveryRequest,
@@ -11,7 +12,8 @@ import type {
 export abstract class DeliveryCourier {
 	abstract createDelivery(
 		session: Session,
-		request: CreateDeliveryRequest
+		request: CreateDeliveryRequest,
+		settings?: Settings
 	): Promise<CreateDeliveryResponse>;
 
 	abstract getShippingLabel(request: GetShippingLabelRequest): Promise<Buffer>;

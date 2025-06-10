@@ -1,4 +1,7 @@
-import { HFD_METAFIELD, HFD_ORDER_METAFIELD } from '../constants.js';
+import {
+	HFD_LOCATION_METAFIELDS_DEFINITIONS,
+	HFD_ORDER_METAFIELD,
+} from '../constants.js';
 import { dd } from '../datadog.js';
 import {
 	GET_FULFILLMENT_DETAILS,
@@ -17,10 +20,11 @@ export async function getFulfillmentOrderData(
 ) {
 	const graphqlFulfillmentInput: FulfillmentDetailsQueryVariables = {
 		id: fulfillmentId,
-		tokenNamespace: HFD_METAFIELD.TOKEN_NAMESPACE,
-		tokenKey: HFD_METAFIELD.TOKEN_KEY,
-		clientIdNamespace: HFD_METAFIELD.CLIENT_ID_NAMESPACE,
-		clientIdKey: HFD_METAFIELD.CLIENT_ID_KEY,
+		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+		clientIdNamespace:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
 		orderMetafieldKey: HFD_ORDER_METAFIELD.KEY,
 	};
 
