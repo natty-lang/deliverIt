@@ -15,5 +15,34 @@
 `;
  * 
  */
-// Delete this line when you have your first exported mutation
-export const deleteMeMutation = '';
+export const CREATE_FULFILLMENT = `#graphql
+mutation fulfillmentCreate($fulfillment: FulfillmentInput!) {
+  result: fulfillmentCreate(fulfillment: $fulfillment) {
+    fulfillment {
+      id
+      legacyResourceId
+    }
+    userErrors {
+      message
+    }
+  }
+}`;
+export const SET_METAFIELD = `#graphql
+mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) {
+  result: metafieldsSet(metafields: $metafields) {
+    userErrors {
+      message
+    }
+  }
+}`;
+export const ADD_TAGS = `#graphql
+mutation AddTags($id: ID!, $tags: [String!]!) {
+  result: tagsAdd(id: $id, tags: $tags) {
+    node {
+      id
+    }
+    userErrors {
+      message
+    }
+  }
+}`;

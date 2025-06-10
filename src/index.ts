@@ -18,6 +18,7 @@ import { config } from './utils/config.js';
 import webhooks from './webhooks.js';
 
 import type { GraphqlQueryError } from '@shopify/shopify-api';
+import { sendOrdersRouter } from './routes/index.js';
 
 const backendPort = process.env.BACKEND_PORT as string;
 const envPort = process.env.PORT as string;
@@ -57,13 +58,13 @@ app.use('/api', apiLogger);
 app.use(
 	'/api/*',
 	cors({
-		origin: ['https://extensions.shopifycdn.com'],
+		origin: ['https://extensions.shopifycdn.com', 'https://admin.shopify.com'],
 		methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
 		allowedHeaders: ['Content-Type', 'Authorization'],
 	}),
 	shopify.validateAuthenticatedSession()
 );
-
+app.use('/api/hfd/admin/delivery', sendOrdersRouter);
 app.use(serveStatic(STATIC_PATH, { index: false }));
 
 app.use('/exitiframe', shopify.ensureInstalledOnShop(), async (_req, res) => {

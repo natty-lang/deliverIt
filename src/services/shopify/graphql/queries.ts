@@ -11,8 +11,6 @@
   }`
  * 
  */
-// Delete this line when you have your first exported query
-
 export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
   query FulfillmentOrderShow(
     $id: ID!,
@@ -48,6 +46,39 @@ export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
         nodes {
           sku
           totalQuantity
+        }
+      }
+    }
+  }
+`;
+export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
+  query FulfillmentOrdersByOrderId($orderId: ID!, $tokenNamespace: String!, $tokenKey: String!, $shipmentKey: String!, $clientIdNamespace: String!, $clientIdKey: String!) {
+    result: order(id: $orderId) {
+      id
+      shippingLines(first: 50) {
+        nodes {
+          source
+          code
+        }
+      }
+      shipmentData: metafield(namespace: $tokenNamespace, key: $shipmentKey) {
+        value
+      }
+      fulfillmentOrders(first: 250, displayable: true) {
+        nodes {
+          id
+          assignedLocation {
+            location {
+              id
+              legacyResourceId
+              token: metafield(namespace: $tokenNamespace, key: $tokenKey) {
+                value
+              }
+              clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {
+                value
+              }
+            }
+          }
         }
       }
     }

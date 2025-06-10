@@ -1,4 +1,8 @@
 import { HFD_METAFIELD } from '../../constants.js';
+import type {
+	GraphqlFulfillmentOrder,
+	GraphqlOrder,
+} from '../../controllers/fulfillment-orders-controller.js';
 import { monitoredAxios } from '../../libs/axios/index.js';
 import type { Session } from '../../session.js';
 import type {
@@ -160,6 +164,26 @@ export class HFD extends DeliveryCourier {
 				sku: item.sku,
 				quantity: item.totalQuantity,
 			})),
+		};
+	}
+
+	setDeliveryInput(
+		order: GraphqlOrder,
+		fulfillmentOrder: GraphqlFulfillmentOrder
+	): CreateDeliveryRequest {
+		const shippingLine = order.shippingLines.nodes[0];
+		const isPickMeUp = shippingLine?.source === 'boa-ideas-pickmeup-v2';
+		const puPointId =
+			isPickMeUp && shippingLine?.code?.toLowerCase().startsWith('hfd')
+				? shippingLine.code.replace('hfd-', '')
+				: null;
+
+		return {
+			fulfillmentOrderId: fulfillmentOrder.id,
+			shippingType: puPointId ? 50 : 35,
+			packages: 1,
+			remarks: '',
+			pickupPointId: String(puPointId),
 		};
 	}
 }

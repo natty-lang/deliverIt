@@ -7,6 +7,7 @@ import type {
 } from '../types/routes.types.js';
 
 export { exampleRouter } from './example-router.js';
+export { sendOrdersRouter } from './send-orders-router.js';
 
 // Helper function to wrap all route handlers with built-in error handling
 export function registerRoutes(router: Router, routes: RouteHandler[]) {
