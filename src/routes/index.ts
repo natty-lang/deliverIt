@@ -8,6 +8,7 @@ import type {
 
 export { exampleRouter } from './example-router.js';
 export { sendOrdersRouter } from './send-orders-router.js';
+export { shippingsRouter } from './shippings-router.js';
 export { hfdStatusesRouter } from './hfd-statuses-router.js';
 
 // Helper function to wrap all route handlers with built-in error handling

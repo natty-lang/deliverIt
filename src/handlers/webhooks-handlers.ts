@@ -30,7 +30,7 @@ export async function fulfillmentsCreateWebhookHandler(
 		session,
 		body.admin_graphql_api_id
 	);
-	if (!deliveryData) {
+	if (!deliveryData?.data) {
 		return;
 	}
 	await fulfillmentController.updateTrackingInfo(
@@ -39,6 +39,6 @@ export async function fulfillmentsCreateWebhookHandler(
 			fulfillmentId: body.admin_graphql_api_id,
 			company: COURIERS.HFD,
 		},
-		deliveryData
+		deliveryData.data
 	);
 }

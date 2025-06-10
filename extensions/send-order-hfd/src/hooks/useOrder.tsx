@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import { HFD_ORDER_METAFIELD } from '../constants.js';
+import { GET_ORDER_FOR_ADMIN } from '../queries.js';
+import type {
+	GetOrderQuery,
+	OrderShipmentMetafieldValue,
+	UseOrderResult,
+} from '../types.js';
+
+export function useOrder(
+	selected: { id: string }[] | undefined
+): UseOrderResult {
+	const [order, setOrder] = useState<GetOrderQuery['result'] | null>(null);
+	const [selectedFulfillment, setSelectedFulfillment] = useState<{
+		id: string;
+		status: string;
+		name: string;
+	} | null>(null);
+	const [shipmentData, setShipmentData] =
+		useState<OrderShipmentMetafieldValue | null>(null);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	async function fetchOrder() {
+		if (!selected || !selected[0]?.id) {
+			return;
+		}
+		setLoading(true);
+		setError(null);
+		try {
+			const res = await fetch('shopify:admin/api/graphql.json', {
+				method: 'POST',
+				body: JSON.stringify({
+					query: GET_ORDER_FOR_ADMIN,
+					variables: {
+						id: selected[0].id,
+						shipmentNamespace: HFD_ORDER_METAFIELD.NAMESPACE,
+						shipmentKey: HFD_ORDER_METAFIELD.KEY,
+					},
+				}),
+			});
+			if (!res.ok) {
+				setError('Failed to fetch order');
+				setLoading(false);
+				return;
+			}
+			const orderData: { data: GetOrderQuery } = await res.json();
+			const result = orderData.data.result;
+			setOrder(result);
+			if (!result?.fulfillmentOrders?.nodes?.length) {
+				return;
+			}
+			const fulfillmentOrder = result.fulfillmentOrders.nodes[0];
+			setSelectedFulfillment({
+				id: fulfillmentOrder.id,
+				status: fulfillmentOrder.status,
+				name: fulfillmentOrder.assignedLocation.location.name ?? '',
+			});
+			if (result?.shipmentData?.value) {
+				const saved = JSON.parse(
+					result.shipmentData.value ?? '[]'
+				) as OrderShipmentMetafieldValue[];
+				setShipmentData(
+					saved.find(
+						(i) => Number(i.fulfillmentOrderId) === Number(fulfillmentOrder.id)
+					) ?? null
+				);
+			}
+		} catch (err) {
+			setError('Failed to fetch order');
+		} finally {
+			setLoading(false);
+		}
+	}
+
+	return {
+		order,
+		selectedFulfillment,
+		setSelectedFulfillment,
+		shipmentData,
+		loading,
+		error,
+		fetchOrder: fetchOrder,
+	};
+}

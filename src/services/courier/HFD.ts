@@ -137,14 +137,16 @@ export class HFD extends DeliveryCourier {
 		);
 		const token = order.assignedLocation?.location?.token?.value;
 		const clientId = order.assignedLocation?.location?.clientId?.value;
-
+		if (!token || !clientId) {
+			throw new Error('HFD API Error: No token or clientId found');
+		}
 		return {
 			token,
 			clientNumber: clientId,
 			mesiraIsuf: 'מסירה',
 			shipmentTypeCode: request.shippingType,
 			ordererName: order.destination?.firstName,
-			cargoTypeHaloch: order.orderName,
+			cargoTypeHaloch: request.shippingType,
 			nameTo: `${order.destination?.firstName} ${order.destination?.lastName}`,
 			cityName: order.destination?.city,
 			streetName: order.destination?.address1,
@@ -157,11 +159,11 @@ export class HFD extends DeliveryCourier {
 			streetCode: order.destination?.address1,
 			referenceNum1: order.orderName,
 			referenceNum2: '',
-			pudoCodeOrigin: request.pickupPointId
+			pudoCodeDestination: request.pickupPointId
 				? Number(request.pickupPointId)
 				: undefined,
 			orderItems: order.lineItems?.nodes?.map((item) => ({
-				sku: item.sku,
+				code: item.sku,
 				quantity: item.totalQuantity,
 			})),
 		};

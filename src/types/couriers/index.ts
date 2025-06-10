@@ -16,7 +16,7 @@ export type CreateDeliveryResponse = {
 	trackingUrl: string;
 };
 
-export type GetShippingLabelRequest = CreateDeliveryRequest & {
+export type GetShippingLabelRequest = {
 	shippingNumber: string;
 	token: string;
 };
@@ -24,6 +24,15 @@ export type GetShippingLabelRequest = CreateDeliveryRequest & {
 export type GetShippingLabelResponse = {
 	labelUrl: string;
 };
+
+export type ShippingLabelSuccessResponse = { success: true; data: Buffer };
+export type ShippingLabelFailedResponse = {
+	success: false;
+	error: { message: string; code?: string };
+};
+export type ShippingLabelResponse =
+	| ShippingLabelSuccessResponse
+	| ShippingLabelFailedResponse;
 
 export type CancelDeliveryRequest = BaseCourierRequest & {
 	trackingNumber: string;

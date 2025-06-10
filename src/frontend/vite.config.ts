@@ -56,6 +56,7 @@ export default defineConfig({
 		proxy: {
 			'^/(\\?.*)?$': proxyOptions,
 			'^/api(/|(\\?.*)?$)': proxyOptions,
+			'^/hfd/labels(/|(\\?.*)?$)': proxyOptions,
 		},
 		cors: true,
 	},

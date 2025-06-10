@@ -1,13 +1,16 @@
 import httpContext from 'express-http-context';
 import { COURIERS, HTTP_CODES, SUBSCRIPTION_PLANS } from '../constants.js';
-import { getAppData } from '../controllers/billing-controller.js';
+import { sendFulfillmentOrderToDeliveryCompany } from '../controllers/fulfillment-orders-controller.js';
 import { sendOrdersInBulkToDeliveryCompany } from '../controllers/orders-controller.js';
 import { getSessionFromStorage } from '../session.js';
 import type {
 	BoaRouteRequest,
 	BoaRouteResponse,
 } from '../types/routes.types.js';
-import type { SendOrdersBulkBody } from '../types/send-orders-router.types.js';
+import type {
+	SendOrdersBulkBody,
+	SendSingleOrderBody,
+} from '../types/send-orders-router.types.js';
 import { gidToRestId } from '../utils/gid-to-rest-id.js';
 import { checkAppSubscription } from '../utils/subscription-check.js';
 
@@ -32,4 +35,22 @@ export async function sendHFDOrdersInBulk(
 	}
 	sendOrdersInBulkToDeliveryCompany(session, COURIERS.HFD, req.body);
 	res.status(HTTP_CODES.SUCCESS).json({ success: true });
+}
+
+export async function sendHFDSingleOrder(
+	req: BoaRouteRequest<SendSingleOrderBody>,
+	res: BoaRouteResponse
+) {
+	httpContext.set(
+		'logKey',
+		gidToRestId(req.body.shipmentData.fulfillmentOrderId)
+	);
+	httpContext.set('subservice', 'send-single-order-hfd');
+	const session = await getSessionFromStorage(req, res);
+	const response = await sendFulfillmentOrderToDeliveryCompany(
+		session,
+		COURIERS.HFD,
+		req.body
+	);
+	res.status(HTTP_CODES.SUCCESS).json(response);
 }

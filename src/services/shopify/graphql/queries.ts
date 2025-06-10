@@ -13,21 +13,37 @@
  */
 export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
   query FulfillmentOrderShow(
-    $id: ID!,
-    $tokenNamespace: String!,
-    $tokenKey: String!,
-    $clientIdNamespace: String!,
+    $id: ID!
+    $tokenNamespace: String!
+    $tokenKey: String!
+    $clientIdNamespace: String!
     $clientIdKey: String!
+    $shipmentKey: String = "shipment_data"
   ) {
     result: fulfillmentOrder(id: $id) {
+      id
+      status
       assignedLocation {
         location {
+          legacyResourceId
           id
           token: metafield(namespace: $tokenNamespace, key: $tokenKey) {
             value
           }
           clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {
             value
+          }
+        }
+      }
+      order {
+        id
+        shipmentData: metafield(namespace: $tokenNamespace, key: $shipmentKey) {
+          value
+        }
+        shippingLines(first: 1) {
+          nodes {
+            source
+            code
           }
         }
       }
@@ -51,8 +67,57 @@ export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
     }
   }
 `;
+
+export const GET_ORDER_FOR_ADMIN = `#graphql
+query GetOrder($id: ID!, $shipmentNamespace: String!, $shipmentKey: String!) {
+  result: order(id: $id) {
+    id
+    name
+    customer {
+      id
+      firstName
+      lastName
+    }
+    shippingLine {
+      title
+    }
+    shippingAddress {
+      firstName
+      lastName
+      address1
+      address2
+      city
+      phone
+      country
+      zip
+      company
+    }
+    fulfillmentOrders(first: 250) {
+      nodes {
+        id
+        status
+        assignedLocation {
+          location {
+            name
+          }
+        }
+      }
+    }
+    shipmentData: metafield(namespace: $shipmentNamespace, key: $shipmentKey) {
+      value
+    }
+  }
+}`;
+
 export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
-  query FulfillmentOrdersByOrderId($orderId: ID!, $tokenNamespace: String!, $tokenKey: String!, $shipmentKey: String!, $clientIdNamespace: String!, $clientIdKey: String!) {
+  query FulfillmentOrdersByOrderId(
+    $orderId: ID!
+    $tokenNamespace: String!
+    $tokenKey: String!
+    $shipmentKey: String!
+    $clientIdNamespace: String!
+    $clientIdKey: String!
+  ) {
     result: order(id: $orderId) {
       id
       shippingLines(first: 50) {
@@ -66,6 +131,7 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
       }
       fulfillmentOrders(first: 250, displayable: true) {
         nodes {
+          status
           id
           assignedLocation {
             location {
@@ -113,6 +179,7 @@ query FulfillmentDetails($id: ID!, $tokenNamespace: String!, $tokenKey: String!,
     fulfillmentOrders(first: 2) {
       nodes {
         id
+        status
         assignedLocation {
           location {
             id

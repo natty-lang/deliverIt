@@ -17,6 +17,13 @@ export type MetafieldsSetMutationVariables = AdminTypes.Exact<{
 
 export type MetafieldsSetMutation = { result?: AdminTypes.Maybe<{ userErrors: Array<Pick<AdminTypes.MetafieldsSetUserError, 'message'>> }> };
 
+export type CreateMetafieldDefinitionMutationVariables = AdminTypes.Exact<{
+  definition: AdminTypes.MetafieldDefinitionInput;
+}>;
+
+
+export type CreateMetafieldDefinitionMutation = { result?: AdminTypes.Maybe<{ userErrors: Array<Pick<AdminTypes.MetafieldDefinitionCreateUserError, 'message'>> }> };
+
 export type AddTagsMutationVariables = AdminTypes.Exact<{
   id: AdminTypes.Scalars['ID']['input'];
   tags: Array<AdminTypes.Scalars['String']['input']> | AdminTypes.Scalars['String']['input'];
@@ -47,15 +54,34 @@ export type FulfillmentOrderShowQueryVariables = AdminTypes.Exact<{
   tokenKey: AdminTypes.Scalars['String']['input'];
   clientIdNamespace: AdminTypes.Scalars['String']['input'];
   clientIdKey: AdminTypes.Scalars['String']['input'];
+  shipmentKey?: AdminTypes.InputMaybe<AdminTypes.Scalars['String']['input']>;
 }>;
 
 
 export type FulfillmentOrderShowQuery = { result?: AdminTypes.Maybe<(
-    Pick<AdminTypes.FulfillmentOrder, 'orderId' | 'orderName'>
+    Pick<AdminTypes.FulfillmentOrder, 'id' | 'status' | 'orderId' | 'orderName'>
     & { assignedLocation: { location?: AdminTypes.Maybe<(
-        Pick<AdminTypes.Location, 'id'>
+        Pick<AdminTypes.Location, 'legacyResourceId' | 'id'>
         & { token?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>>, clientId?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>> }
-      )> }, destination?: AdminTypes.Maybe<Pick<AdminTypes.FulfillmentOrderDestination, 'address1' | 'address2' | 'city' | 'phone' | 'firstName' | 'lastName' | 'email'>>, lineItems: { nodes: Array<Pick<AdminTypes.FulfillmentOrderLineItem, 'sku' | 'totalQuantity'>> } }
+      )> }, order: (
+      Pick<AdminTypes.Order, 'id'>
+      & { shipmentData?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>>, shippingLines: { nodes: Array<Pick<AdminTypes.ShippingLine, 'source' | 'code'>> } }
+    ), destination?: AdminTypes.Maybe<Pick<AdminTypes.FulfillmentOrderDestination, 'address1' | 'address2' | 'city' | 'phone' | 'firstName' | 'lastName' | 'email'>>, lineItems: { nodes: Array<Pick<AdminTypes.FulfillmentOrderLineItem, 'sku' | 'totalQuantity'>> } }
+  )> };
+
+export type GetOrderQueryVariables = AdminTypes.Exact<{
+  id: AdminTypes.Scalars['ID']['input'];
+  shipmentNamespace: AdminTypes.Scalars['String']['input'];
+  shipmentKey: AdminTypes.Scalars['String']['input'];
+}>;
+
+
+export type GetOrderQuery = { result?: AdminTypes.Maybe<(
+    Pick<AdminTypes.Order, 'id' | 'name'>
+    & { customer?: AdminTypes.Maybe<Pick<AdminTypes.Customer, 'id' | 'firstName' | 'lastName'>>, shippingLine?: AdminTypes.Maybe<Pick<AdminTypes.ShippingLine, 'title'>>, shippingAddress?: AdminTypes.Maybe<Pick<AdminTypes.MailingAddress, 'firstName' | 'lastName' | 'address1' | 'address2' | 'city' | 'phone' | 'country' | 'zip' | 'company'>>, fulfillmentOrders: { nodes: Array<(
+        Pick<AdminTypes.FulfillmentOrder, 'id' | 'status'>
+        & { assignedLocation: { location?: AdminTypes.Maybe<Pick<AdminTypes.Location, 'name'>> } }
+      )> }, shipmentData?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>> }
   )> };
 
 export type FulfillmentOrdersByOrderIdQueryVariables = AdminTypes.Exact<{
@@ -71,7 +97,7 @@ export type FulfillmentOrdersByOrderIdQueryVariables = AdminTypes.Exact<{
 export type FulfillmentOrdersByOrderIdQuery = { result?: AdminTypes.Maybe<(
     Pick<AdminTypes.Order, 'id'>
     & { shippingLines: { nodes: Array<Pick<AdminTypes.ShippingLine, 'source' | 'code'>> }, shipmentData?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>>, fulfillmentOrders: { nodes: Array<(
-        Pick<AdminTypes.FulfillmentOrder, 'id'>
+        Pick<AdminTypes.FulfillmentOrder, 'status' | 'id'>
         & { assignedLocation: { location?: AdminTypes.Maybe<(
             Pick<AdminTypes.Location, 'id' | 'legacyResourceId'>
             & { token?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>>, clientId?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>> }
@@ -98,7 +124,7 @@ export type FulfillmentDetailsQuery = { result?: AdminTypes.Maybe<(
       Pick<AdminTypes.Order, 'id'>
       & { shipmentData?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>>, shippingLines: { nodes: Array<Pick<AdminTypes.ShippingLine, 'source' | 'code'>> } }
     ), fulfillmentOrders: { nodes: Array<(
-        Pick<AdminTypes.FulfillmentOrder, 'id'>
+        Pick<AdminTypes.FulfillmentOrder, 'id' | 'status'>
         & { assignedLocation: { location?: AdminTypes.Maybe<(
             Pick<AdminTypes.Location, 'id' | 'legacyResourceId'>
             & { token?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>>, clientId?: AdminTypes.Maybe<Pick<AdminTypes.Metafield, 'value'>> }
@@ -124,15 +150,17 @@ export type FulfillmentByOrderTagQuery = { result: { nodes: Array<(
     )> } };
 
 interface GeneratedQueryTypes {
-  "#graphql\n  query FulfillmentOrderShow(\n    $id: ID!,\n    $tokenNamespace: String!,\n    $tokenKey: String!,\n    $clientIdNamespace: String!,\n    $clientIdKey: String!\n  ) {\n    result: fulfillmentOrder(id: $id) {\n      assignedLocation {\n        location {\n          id\n          token: metafield(namespace: $tokenNamespace, key: $tokenKey) {\n            value\n          }\n          clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {\n            value\n          }\n        }\n      }\n      orderId\n      orderName\n      destination {\n        address1\n        address2\n        city\n        phone\n        firstName\n        lastName\n        email\n      }\n      lineItems(first: 250) {\n        nodes {\n          sku\n          totalQuantity\n        }\n      }\n    }\n  }\n": {return: FulfillmentOrderShowQuery, variables: FulfillmentOrderShowQueryVariables},
-  "#graphql\n  query FulfillmentOrdersByOrderId($orderId: ID!, $tokenNamespace: String!, $tokenKey: String!, $shipmentKey: String!, $clientIdNamespace: String!, $clientIdKey: String!) {\n    result: order(id: $orderId) {\n      id\n      shippingLines(first: 50) {\n        nodes {\n          source\n          code\n        }\n      }\n      shipmentData: metafield(namespace: $tokenNamespace, key: $shipmentKey) {\n        value\n      }\n      fulfillmentOrders(first: 250, displayable: true) {\n        nodes {\n          id\n          assignedLocation {\n            location {\n              id\n              legacyResourceId\n              token: metafield(namespace: $tokenNamespace, key: $tokenKey) {\n                value\n              }\n              clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {\n                value\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n": {return: FulfillmentOrdersByOrderIdQuery, variables: FulfillmentOrdersByOrderIdQueryVariables},
-  "#graphql\nquery FulfillmentDetails($id: ID!, $tokenNamespace: String!, $tokenKey: String!, $clientIdNamespace: String!, $clientIdKey: String!, $orderMetafieldKey: String!) {\n  result: fulfillment(id: $id) {\n    id\n    location {\n      id\n      token: metafield(namespace: $tokenNamespace, key: $tokenKey) {\n        value\n      }\n      clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {\n        value\n      }\n    }\n    order {\n      id\n      shipmentData: metafield(namespace: $tokenKey, key: $orderMetafieldKey) {\n        value\n      }\n      shippingLines(first: 50) {\n        nodes {\n          source\n          code\n        }\n      }\n    }\n    fulfillmentOrders(first: 2) {\n      nodes {\n        id\n        assignedLocation {\n          location {\n            id\n            legacyResourceId\n            token: metafield(namespace: $tokenNamespace, key: $tokenKey) {\n              value\n            }\n            clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {\n              value\n            }\n          }\n        }\n        lineItems(first: 250) {\n          nodes {\n            sku\n            totalQuantity\n          }\n        }\n      }\n    }\n  }\n}": {return: FulfillmentDetailsQuery, variables: FulfillmentDetailsQueryVariables},
+  "#graphql\n  query FulfillmentOrderShow(\n    $id: ID!\n    $tokenNamespace: String!\n    $tokenKey: String!\n    $clientIdNamespace: String!\n    $clientIdKey: String!\n    $shipmentKey: String = \"shipment_data\"\n  ) {\n    result: fulfillmentOrder(id: $id) {\n      id\n      status\n      assignedLocation {\n        location {\n          legacyResourceId\n          id\n          token: metafield(namespace: $tokenNamespace, key: $tokenKey) {\n            value\n          }\n          clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {\n            value\n          }\n        }\n      }\n      order {\n        id\n        shipmentData: metafield(namespace: $tokenNamespace, key: $shipmentKey) {\n          value\n        }\n        shippingLines(first: 1) {\n          nodes {\n            source\n            code\n          }\n        }\n      }\n      orderId\n      orderName\n      destination {\n        address1\n        address2\n        city\n        phone\n        firstName\n        lastName\n        email\n      }\n      lineItems(first: 250) {\n        nodes {\n          sku\n          totalQuantity\n        }\n      }\n    }\n  }\n": {return: FulfillmentOrderShowQuery, variables: FulfillmentOrderShowQueryVariables},
+  "#graphql\nquery GetOrder($id: ID!, $shipmentNamespace: String!, $shipmentKey: String!) {\n  result: order(id: $id) {\n    id\n    name\n    customer {\n      id\n      firstName\n      lastName\n    }\n    shippingLine {\n      title\n    }\n    shippingAddress {\n      firstName\n      lastName\n      address1\n      address2\n      city\n      phone\n      country\n      zip\n      company\n    }\n    fulfillmentOrders(first: 250) {\n      nodes {\n        id\n        status\n        assignedLocation {\n          location {\n            name\n          }\n        }\n      }\n    }\n    shipmentData: metafield(namespace: $shipmentNamespace, key: $shipmentKey) {\n      value\n    }\n  }\n}": {return: GetOrderQuery, variables: GetOrderQueryVariables},
+  "#graphql\n  query FulfillmentOrdersByOrderId(\n    $orderId: ID!\n    $tokenNamespace: String!\n    $tokenKey: String!\n    $shipmentKey: String!\n    $clientIdNamespace: String!\n    $clientIdKey: String!\n  ) {\n    result: order(id: $orderId) {\n      id\n      shippingLines(first: 50) {\n        nodes {\n          source\n          code\n        }\n      }\n      shipmentData: metafield(namespace: $tokenNamespace, key: $shipmentKey) {\n        value\n      }\n      fulfillmentOrders(first: 250, displayable: true) {\n        nodes {\n          status\n          id\n          assignedLocation {\n            location {\n              id\n              legacyResourceId\n              token: metafield(namespace: $tokenNamespace, key: $tokenKey) {\n                value\n              }\n              clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {\n                value\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n": {return: FulfillmentOrdersByOrderIdQuery, variables: FulfillmentOrdersByOrderIdQueryVariables},
+  "#graphql\nquery FulfillmentDetails($id: ID!, $tokenNamespace: String!, $tokenKey: String!, $clientIdNamespace: String!, $clientIdKey: String!, $orderMetafieldKey: String!) {\n  result: fulfillment(id: $id) {\n    id\n    location {\n      id\n      token: metafield(namespace: $tokenNamespace, key: $tokenKey) {\n        value\n      }\n      clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {\n        value\n      }\n    }\n    order {\n      id\n      shipmentData: metafield(namespace: $tokenKey, key: $orderMetafieldKey) {\n        value\n      }\n      shippingLines(first: 50) {\n        nodes {\n          source\n          code\n        }\n      }\n    }\n    fulfillmentOrders(first: 2) {\n      nodes {\n        id\n        status\n        assignedLocation {\n          location {\n            id\n            legacyResourceId\n            token: metafield(namespace: $tokenNamespace, key: $tokenKey) {\n              value\n            }\n            clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {\n              value\n            }\n          }\n        }\n        lineItems(first: 250) {\n          nodes {\n            sku\n            totalQuantity\n          }\n        }\n      }\n    }\n  }\n}": {return: FulfillmentDetailsQuery, variables: FulfillmentDetailsQueryVariables},
   "#graphql\nquery FulfillmentByOrderTag($input: String!, $shipmentNamespace: String!, $shipmentKey: String!, $statusesNamespace: String!, $statusesKey: String!) {\n  result: orders(first: 2, query: $input) {\n    nodes {\n      id\n      shipmentData: metafield(namespace: $shipmentNamespace, key: $shipmentKey) {\n        value\n      }\n      shipmentStatuses: metafield(namespace: $statusesNamespace, key: $statusesKey) {\n        value\n      }\n      fulfillmentOrders(first: 250) {\n        nodes {\n            id\n            fulfillments(first: 2) {\n              nodes {\n                id\n              }\n            }\n          }\n        }\n      }\n    }\n  }": {return: FulfillmentByOrderTagQuery, variables: FulfillmentByOrderTagQueryVariables},
 }
 
 interface GeneratedMutationTypes {
   "#graphql\nmutation fulfillmentCreate($fulfillment: FulfillmentInput!) {\n  result: fulfillmentCreate(fulfillment: $fulfillment) {\n    fulfillment {\n      id\n      legacyResourceId\n    }\n    userErrors {\n      message\n    }\n  }\n}": {return: FulfillmentCreateMutation, variables: FulfillmentCreateMutationVariables},
   "#graphql\nmutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) {\n  result: metafieldsSet(metafields: $metafields) {\n    userErrors {\n      message\n    }\n  }\n}": {return: MetafieldsSetMutation, variables: MetafieldsSetMutationVariables},
+  "#graphql\nmutation CreateMetafieldDefinition($definition: MetafieldDefinitionInput!) {\n  result: metafieldDefinitionCreate(definition: $definition) {\n    userErrors {\n      message\n    }\n  }\n}": {return: CreateMetafieldDefinitionMutation, variables: CreateMetafieldDefinitionMutationVariables},
   "#graphql\nmutation AddTags($id: ID!, $tags: [String!]!) {\n  result: tagsAdd(id: $id, tags: $tags) {\n    node {\n      id\n    }\n    userErrors {\n      message\n    }\n  }\n}": {return: AddTagsMutation, variables: AddTagsMutationVariables},
   "#graphql\nmutation FulfillmentTrackingInfoUpdate($fulfillmentId: ID!, $trackingInfoInput: FulfillmentTrackingInput!, $notifyCustomer: Boolean) {\n  result: fulfillmentTrackingInfoUpdate(fulfillmentId: $fulfillmentId, trackingInfoInput: $trackingInfoInput, notifyCustomer: $notifyCustomer) {\n    userErrors {\n      message\n    }\n  }\n}": {return: FulfillmentTrackingInfoUpdateMutation, variables: FulfillmentTrackingInfoUpdateMutationVariables},
   "#graphql\nmutation fulfillmentEventCreate($fulfillmentEvent: FulfillmentEventInput!) {\n  result: fulfillmentEventCreate(fulfillmentEvent: $fulfillmentEvent) {\n    userErrors {\n      message\n    }\n  }\n}": {return: FulfillmentEventCreateMutation, variables: FulfillmentEventCreateMutationVariables},

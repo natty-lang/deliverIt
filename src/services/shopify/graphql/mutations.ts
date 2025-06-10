@@ -35,6 +35,14 @@ mutation MetafieldsSet($metafields: [MetafieldsSetInput!]!) {
     }
   }
 }`;
+export const CREATE_METAFIELD_DEFINITION = `#graphql
+mutation CreateMetafieldDefinition($definition: MetafieldDefinitionInput!) {
+  result: metafieldDefinitionCreate(definition: $definition) {
+    userErrors {
+      message
+    }
+  }
+}`;
 export const ADD_TAGS = `#graphql
 mutation AddTags($id: ID!, $tags: [String!]!) {
   result: tagsAdd(id: $id, tags: $tags) {

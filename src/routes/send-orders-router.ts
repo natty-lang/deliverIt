@@ -10,6 +10,12 @@ const routes: RouteHandler[] = [
 		middlewares: [],
 		handler: handlers.sendHFDOrdersInBulk,
 	},
+	{
+		method: 'post',
+		path: '/single',
+		middlewares: [],
+		handler: handlers.sendHFDSingleOrder,
+	},
 ];
 
 // Just change the variable name (e.g productsRouter instead of exampleRouter)
