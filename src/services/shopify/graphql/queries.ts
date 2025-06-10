@@ -27,6 +27,7 @@ export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
         location {
           legacyResourceId
           id
+          legacyResourceId
           token: metafield(namespace: $tokenNamespace, key: $tokenKey) {
             value
           }
@@ -58,8 +59,10 @@ export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
         lastName
         email
       }
+      
       lineItems(first: 250) {
         nodes {
+          id
           sku
           totalQuantity
         }
@@ -133,6 +136,12 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
         nodes {
           status
           id
+          lineItems(first: 250) {
+            nodes {
+              id
+            }
+          }
+          id
           assignedLocation {
             location {
               id
@@ -149,6 +158,19 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
       }
     }
   }
+`;
+export const GET_FULFILLMENT_SERVICE = `#graphql
+query ShopFulfillmentServices {
+  result: shop {
+    fulfillmentServices{
+      handle
+      id
+      location {
+        id
+      }
+    }
+  }
+}
 `;
 
 export const GET_FULFILLMENT_DETAILS = `#graphql
@@ -194,6 +216,7 @@ query FulfillmentDetails($id: ID!, $tokenNamespace: String!, $tokenKey: String!,
         }
         lineItems(first: 250) {
           nodes {
+            id
             sku
             totalQuantity
           }
@@ -227,3 +250,16 @@ query FulfillmentByOrderTag($input: String!, $shipmentNamespace: String!, $shipm
       }
     }
   }`;
+
+export const GET_3PL_FULFILLMENT_ORDERS_BY_ORDER_ID_AND_QUERY = `#graphql
+query FulfillmentOrdersByOrderIdAndLocation($orderId: ID!, $query: String!) {
+  result: order(id: $orderId) {
+    id
+    fulfillmentOrders(first: 250, displayable: true, query: $query) {
+      nodes {
+        id
+      }
+    }
+  }
+}
+`;

@@ -20,13 +20,67 @@ import type {
 	FulfillmentOrderShowQueryVariables,
 	FulfillmentOrdersByOrderIdQuery,
 } from '../types/generated/admin/admin.generated.js';
-import { FulfillmentOrderStatus } from '../types/generated/admin/admin.types.d.js';
+import { FulfillmentOrderStatus } from '../types/generated/admin/admin.types.js';
 import type { OrderShipmentMetafieldValue } from '../types/orders.types.js';
 import type { SendSingleOrderBody } from '../types/send-orders-router.types.js';
-import { config } from '../utils/config.js';
-import { gidToRestId } from '../utils/gid-to-rest-id.js';
+import type {
+	FulfillmentOrderCancellation,
+	OrderEdit,
+} from '../types/shopify.rest.types.js';
+import { config, gidToRestId } from '../utils/index.js';
 import * as fulfillmentController from './fulfillments-controller.js';
 import * as ordersController from './orders-controller.js';
+
+export async function cancelFulfillmentOrder(
+	session: Session,
+	fulfillmentOrder: FulfillmentOrderCancellation['fulfillment_order']
+) {
+	const fulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
+		id: fulfillmentOrder.id,
+		tokenNamespace: HFD_METAFIELD.TOKEN_NAMESPACE,
+		tokenKey: HFD_METAFIELD.TOKEN_KEY,
+		clientIdNamespace: HFD_METAFIELD.CLIENT_ID_NAMESPACE,
+		clientIdKey: HFD_METAFIELD.CLIENT_ID_KEY,
+		shipmentKey: HFD_ORDER_METAFIELD.KEY,
+	};
+	const graphqlFulfillmentOrder = await graphql<FulfillmentOrderShowQuery>(
+		session,
+		GET_FULFILLMENT_ORDER_DETAILS,
+		fulfillmentOrderInput
+	);
+	const shipmentData = JSON.parse(
+		graphqlFulfillmentOrder.order.shipmentData?.value ?? '[]'
+	) as OrderShipmentMetafieldValue;
+	const deliveryData = getFulfillmentOrderDelivery(
+		shipmentData,
+		fulfillmentOrder.id,
+		graphqlFulfillmentOrder.assignedLocation?.location?.legacyResourceId
+	);
+	if (!deliveryData || !deliveryData.trackingNumber) {
+		const responseMessage = 'Fulfillment order has no tracking number';
+		dd({
+			message: responseMessage,
+			status: 'error',
+		});
+		return { success: false, message: responseMessage };
+	}
+	const token =
+		graphqlFulfillmentOrder.assignedLocation?.location?.token?.value;
+	if (!token) {
+		const responseMessage = 'Fulfillment order location has no HFD token';
+		dd({
+			message: responseMessage,
+			status: 'error',
+		});
+		return { success: false, message: responseMessage };
+	}
+	const hfd = new HFD();
+	await hfd.cancelDelivery({
+		trackingNumber: deliveryData.trackingNumber,
+		token,
+	});
+	return { success: true, message: 'Fulfillment order was cancelled' };
+}
 
 export type GraphqlOrder =
 	| NonNullable<FulfillmentOrdersByOrderIdQuery['result']>
@@ -102,7 +156,7 @@ export async function sendToHfd(
 	) as OrderShipmentMetafieldValue;
 	const fulfillmentOrderRestId = gidToRestId(fulfillmentOrder.id);
 	const location = fulfillmentOrder.assignedLocation?.location;
-	const wasOrderSent = wasFulfillmentOrderSent(
+	const wasOrderSent = getFulfillmentOrderDelivery(
 		shipmentData,
 		fulfillmentOrderRestId,
 		location?.legacyResourceId
@@ -167,7 +221,7 @@ export async function sendToHfd(
 	};
 }
 
-export function wasFulfillmentOrderSent(
+export function getFulfillmentOrderDelivery(
 	shipmentData: OrderShipmentMetafieldValue,
 	fulfillmentOrderId: string | number,
 	locationId: string | number
@@ -180,4 +234,40 @@ export function wasFulfillmentOrderSent(
 				Number(shipment.locationId) === Number(locationId)
 		)
 	);
+}
+
+export function getUpdatedFulfillmentOrders(
+	shipmentData: OrderShipmentMetafieldValue,
+	fulfillmentOrders: GraphqlFulfillmentOrder[],
+	editedOrder: OrderEdit
+): GraphqlFulfillmentOrder[] {
+	// If shipping lines were modified, we need to update all fulfillment orders
+	if (
+		editedOrder.shipping_lines.additions.length > 0 ||
+		editedOrder.shipping_lines.removals.length > 0
+	) {
+		return fulfillmentOrders;
+	}
+	const modifiedLineItemIds = [
+		...editedOrder.line_items.additions.map((item) => item.id),
+		...editedOrder.line_items.removals.map((item) => item.id),
+	];
+
+	// Filter and map fulfillment orders that:
+	// 1. Have an ID present in shipment data
+	// 2. Contain line items that were modified
+	return fulfillmentOrders.flatMap((fulfillmentOrder) => {
+		const hasShipmentData = shipmentData.some(
+			(shipment) =>
+				Number(shipment.fulfillmentOrderId) === gidToRestId(fulfillmentOrder.id)
+		);
+		if (!hasShipmentData) {
+			return [];
+		}
+		const hasModifiedLineItems = fulfillmentOrder.lineItems?.nodes?.some(
+			(lineItem) => modifiedLineItemIds.includes(gidToRestId(lineItem.id))
+		);
+
+		return hasModifiedLineItems ? [fulfillmentOrder] : [];
+	});
 }

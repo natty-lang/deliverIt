@@ -7,6 +7,7 @@ import type {
 } from '../types/routes.types.js';
 
 export { exampleRouter } from './example-router.js';
+export { flowRouter } from './flow-router.js';
 export { sendOrdersRouter } from './send-orders-router.js';
 export { shippingsRouter } from './shippings-router.js';
 export { hfdStatusesRouter } from './hfd-statuses-router.js';

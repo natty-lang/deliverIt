@@ -11,8 +11,7 @@ import type {
 	SendOrdersBulkBody,
 	SendSingleOrderBody,
 } from '../types/send-orders-router.types.js';
-import { gidToRestId } from '../utils/gid-to-rest-id.js';
-import { checkAppSubscription } from '../utils/subscription-check.js';
+import { checkAppSubscription, gidToRestId } from '../utils/index.js';
 
 export async function sendHFDOrdersInBulk(
 	req: BoaRouteRequest<SendOrdersBulkBody>,

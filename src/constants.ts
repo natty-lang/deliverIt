@@ -10,9 +10,12 @@ export const HTTP_CODES = {
 	PRECONDITION: 412,
 } as const;
 
+export const HFD_FULFILLMENT_SERVICE_HANDLE = 'hfd-deliverit';
+
 export const SUBSCRIPTION_PLANS = {
 	PREMIUM: 'premium',
 	ADVANCED: 'advanced',
+	BASIC: 'basic',
 } as const;
 
 export const COURIERS = {

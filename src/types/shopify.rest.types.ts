@@ -275,3 +275,77 @@ export type OrderTransaction = {
 	manual_payment_gateway: boolean;
 	admin_graphql_api_id: string;
 };
+
+export type AppSubscription = {
+	admin_graphql_api_id: string;
+	name: string;
+	status: string;
+	admin_graphql_api_shop_id: string;
+	created_at: string;
+	updated_at: string;
+};
+
+export type OrderEdit = {
+	id: number;
+	app_id: number;
+	created_at: string;
+	committed_at: string;
+	notify_customer: boolean;
+	order_id: number;
+	staff_note: string;
+	user_id: number;
+	line_items: {
+		additions: { id: number; delta: number }[]; // LineItem id, delta is quantity
+		removals: { id: number; delta: number }[];
+	};
+	discounts: {
+		line_item: {
+			additions: { id: number; delta: number }[];
+			removals: { id: number; delta: number }[];
+		};
+	};
+	shipping_lines: {
+		additions: { id: number; delta: number }[];
+		removals: { id: number; delta: number }[];
+	};
+};
+
+export type FulfillmentOrderCreated = {
+	fulfillment_order: {
+		id: string;
+		status: 'open' | 'closed';
+	};
+};
+
+export type FulfillmentOrderCancellation = {
+	fulfillment_order: {
+		id: string;
+		status: 'closed';
+	};
+	replacement_fulfillment_order: {
+		id: string;
+		status: 'open';
+	};
+};
+
+export type FulfillmentOrderFulfillmentRequested = {
+	original_fulfillment_order: {
+		id: string;
+		status: 'in_progress' | string; // TODO
+		request_status: 'submitted' | string; // TODO
+	};
+	submitted_fulfillment_order: {
+		id: string;
+		status: 'in_progress' | string;
+		request_status: 'submitted' | string;
+	};
+	unsubmitted_fulfillment_order: {
+		id: string;
+		status: 'in_progress' | string;
+		request_status: 'submitted' | string;
+	};
+	fulfillment_order_merchant_request: {
+		id: string;
+		message: string;
+	};
+};

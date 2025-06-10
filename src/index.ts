@@ -10,6 +10,7 @@ import { dd } from './datadog.js';
 import {
 	apiLogger,
 	errorHandler,
+	flowAuth,
 	registerShop,
 	webhooksApiLogger,
 } from './middlewares/index.js';
@@ -19,6 +20,7 @@ import webhooks from './webhooks.js';
 
 import type { GraphqlQueryError } from '@shopify/shopify-api';
 import {
+	flowRouter,
 	hfdStatusesRouter,
 	sendOrdersRouter,
 	shippingsRouter,
@@ -57,6 +59,7 @@ app.post(
 app.use(express.json());
 
 app.use('/api', apiLogger);
+app.use('/api/hfd/flow/delivery', flowAuth, flowRouter);
 app.use('/hfd/labels', shopify.ensureInstalledOnShop(), shippingsRouter);
 app.use('/api/hfd/status', hfdStatusesRouter);
 
@@ -70,6 +73,7 @@ app.use(
 	}),
 	shopify.validateAuthenticatedSession()
 );
+app.use('/api/shippings', shippingsRouter);
 app.use('/api/hfd/admin/delivery', sendOrdersRouter);
 app.use(serveStatic(STATIC_PATH, { index: false }));
 

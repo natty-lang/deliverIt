@@ -7,3 +7,4 @@ export { asyncHandler } from './async-handler.js';
 export { validateBody } from './validate-body.js';
 export { ensureBilling } from './ensure-billing.js';
 export { webhooksApiLogger } from './webhooks-api-logger.js';
+export { flowAuth } from './flow-auth.js';

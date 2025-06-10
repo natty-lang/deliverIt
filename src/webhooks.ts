@@ -19,7 +19,16 @@ const handlers: Partial<Record<Topic | PublicTopic, CustomHandler>> = {
 	SHOP_REDACT: async () => {
 		return;
 	},
-
+	[WebhookSubscriptionTopic.AppSubscriptionsUpdate]:
+		webhooksHandlers.appSubscriptionsUpdateWebhookHandler,
+	[WebhookSubscriptionTopic.FulfillmentOrdersCancelled]:
+		webhooksHandlers.cancelFulfillmentOrderWebhookHandler,
+	[WebhookSubscriptionTopic.OrdersEdited]:
+		webhooksHandlers.orderEditWebhookHandler,
+	[WebhookSubscriptionTopic.FulfillmentOrdersOrderRoutingComplete]:
+		webhooksHandlers.fulfillmentOrderRoutingCompleteWebhookHandler,
+	[WebhookSubscriptionTopic.FulfillmentOrdersFulfillmentRequestSubmitted]:
+		webhooksHandlers.fulfillmentOrderFulfillmentRequested,
 	[WebhookSubscriptionTopic.FulfillmentsCreate]:
 		webhooksHandlers.fulfillmentsCreateWebhookHandler,
 };
@@ -37,13 +46,12 @@ const webhooksConfig: Record<Topic, HttpWebhookHandlerWithCallback> =
 	);
 
 type Topic = `${WebhookSubscriptionTopic}`;
-// biome-ignore lint/suspicious/noExplicitAny: <explanation>
-type CustomHandler<T = any> = (body: T, shop: string) => Promise<void>;
-
 type PublicTopic =
 	| 'CUSTOMERS_DATA_REQUEST'
 	| 'CUSTOMERS_REDACT'
 	| 'SHOP_REDACT';
+// biome-ignore lint/suspicious/noExplicitAny: <explanation>
+type CustomHandler<T = any> = (body: T, shop: string) => Promise<void>;
 
 // Helper function to convert our simple handler to the required WebhookHandlerFunction
 function createWebhookCallback(handler: CustomHandler): WebhookHandlerFunction {

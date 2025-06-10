@@ -14,6 +14,8 @@ const map = {
 	appHandle: process.env.APP_HANDLE,
 	timezone: process.env.TZ,
 	hfdApiUrl: process.env.HFD_API_URL,
+	hfdTrackingUrl: process.env.HFD_TRACKING_URL,
+	appUrl: process.env.APP_URL,
 	hfdTrackingBaseUrl: process.env.HFD_TRACKING_URL,
 } as const;
 

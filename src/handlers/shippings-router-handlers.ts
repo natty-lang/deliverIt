@@ -2,10 +2,7 @@ import { HFD_METAFIELD, HTTP_CODES } from '../constants.js';
 import { HFD } from '../services/courier/HFD.js';
 import { graphql } from '../services/shopify/graphql/graphql.js';
 import { GET_FULFILLMENT_ORDER_DETAILS } from '../services/shopify/graphql/queries.js';
-import {
-	getOfflineSessionFromStorage,
-	getSessionFromStorage,
-} from '../session.js';
+import { getOfflineSessionFromStorage } from '../session.js';
 import type {
 	FulfillmentOrderShowQuery,
 	FulfillmentOrderShowQueryVariables,

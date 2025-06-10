@@ -1,0 +1,13 @@
+[[extensions]]
+name = "Send to HFD"
+handle = "send-to-hfd"
+type = "flow_action"
+
+description = "Send fulfillment orders to HFD"
+runtime_url = "https://uploaded-emirates-textbooks-aka.trycloudflare.com/api/flow/send-order/hfd"
+
+[settings]
+
+  [[settings.fields]]
+  type = "order_reference"
+  required = true
