@@ -14,7 +14,7 @@ export const SUBSCRIPTION_PLANS = {
 } as const;
 
 export const COURIERS = {
-	HFD: 'hfd',
+	HFD: 'HFD',
 } as const;
 
 export const HFD_METAFIELD = {

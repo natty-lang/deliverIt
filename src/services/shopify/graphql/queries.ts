@@ -84,3 +84,54 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
     }
   }
 `;
+
+export const GET_FULFILLMENT_DETAILS = `#graphql
+query FulfillmentDetails($id: ID!, $tokenNamespace: String!, $tokenKey: String!, $clientIdNamespace: String!, $clientIdKey: String!, $orderMetafieldKey: String!) {
+  result: fulfillment(id: $id) {
+    id
+    location {
+      id
+      token: metafield(namespace: $tokenNamespace, key: $tokenKey) {
+        value
+      }
+      clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {
+        value
+      }
+    }
+    order {
+      id
+      shipmentData: metafield(namespace: $tokenKey, key: $orderMetafieldKey) {
+        value
+      }
+      shippingLines(first: 50) {
+        nodes {
+          source
+          code
+        }
+      }
+    }
+    fulfillmentOrders(first: 2) {
+      nodes {
+        id
+        assignedLocation {
+          location {
+            id
+            legacyResourceId
+            token: metafield(namespace: $tokenNamespace, key: $tokenKey) {
+              value
+            }
+            clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {
+              value
+            }
+          }
+        }
+        lineItems(first: 250) {
+          nodes {
+            sku
+            totalQuantity
+          }
+        }
+      }
+    }
+  }
+}`;

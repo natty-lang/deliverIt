@@ -46,3 +46,12 @@ mutation AddTags($id: ID!, $tags: [String!]!) {
     }
   }
 }`;
+
+export const UPDATE_FULFILLMENT_INFO = `#graphql
+mutation FulfillmentTrackingInfoUpdate($fulfillmentId: ID!, $trackingInfoInput: FulfillmentTrackingInput!, $notifyCustomer: Boolean) {
+  result: fulfillmentTrackingInfoUpdate(fulfillmentId: $fulfillmentId, trackingInfoInput: $trackingInfoInput, notifyCustomer: $notifyCustomer) {
+    userErrors {
+      message
+    }
+  }
+}`;

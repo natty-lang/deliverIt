@@ -26,21 +26,22 @@ model session {
 }
 
 model Installation {
-  id        Int       @id @default(autoincrement()) @db.UnsignedInt
-  domain    String
-  courier   Courier   @default(HFD)
-  settings  Settings?
+  id       Int       @id @default(autoincrement()) @db.UnsignedInt
+  domain   String
+  courier  Courier   @default(HFD)
+  settings Settings?
 
   @@unique([domain, courier])
 }
 
 model Settings {
-  id              Int             @id @default(autoincrement()) @db.UnsignedInt
-  installation    Installation    @relation(fields: [installationId], references: [id], onDelete: Cascade)
-  installationId  Int             @unique @db.UnsignedInt
-  automaticMethod AutomaticMethod @default(ORDER_CREATED)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id               Int             @id @default(autoincrement()) @db.UnsignedInt
+  installation     Installation    @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  installationId   Int             @unique @db.UnsignedInt
+  automaticMethod  AutomaticMethod @default(ORDER_CREATED)
+  isFulfilledBased Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 }
 
 enum Courier {

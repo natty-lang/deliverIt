@@ -2,25 +2,37 @@ import { COURIERS, HFD_ORDER_METAFIELD } from '../constants.js';
 import { dd } from '../datadog.js';
 import { HFD } from '../services/courier/HFD.js';
 import type { Session } from '../session.js';
-import type { FulfillmentOrdersByOrderIdQuery } from '../types/generated/admin/admin.generated.js';
+import type {
+	FulfillmentDetailsQuery,
+	FulfillmentOrdersByOrderIdQuery,
+} from '../types/generated/admin/admin.generated.js';
 import type { OrderShipmentMetafieldValue } from '../types/orders.types.js';
 import { gidToRestId } from '../utils/gid-to-rest-id.js';
 import * as fulfillmentController from './fulfillments-controller.js';
 import * as ordersController from './orders-controller.js';
 
-export type GraphqlOrder = NonNullable<
-	FulfillmentOrdersByOrderIdQuery['result']
->;
+export type GraphqlOrder =
+	| NonNullable<FulfillmentOrdersByOrderIdQuery['result']>
+	| NonNullable<FulfillmentDetailsQuery['result']>['order'];
+
 export type GraphqlFulfillmentOrder =
-	GraphqlOrder['fulfillmentOrders']['nodes'][number];
+	| NonNullable<
+			FulfillmentOrdersByOrderIdQuery['result']
+	  >['fulfillmentOrders']['nodes'][number]
+	| NonNullable<
+			FulfillmentDetailsQuery['result']
+	  >['fulfillmentOrders']['nodes'][number];
 
 export async function sendToHfd(
 	session: Session,
 	{
 		fulfillmentOrder,
 		graphqlOrder,
-	}: { fulfillmentOrder: GraphqlFulfillmentOrder; graphqlOrder: GraphqlOrder },
-	shouldFulfill: boolean
+	}: {
+		fulfillmentOrder: GraphqlFulfillmentOrder;
+		graphqlOrder: GraphqlOrder;
+	},
+	shouldFulfill: boolean //false
 ) {
 	const shipmentData = JSON.parse(
 		graphqlOrder.shipmentData?.value ?? '[]'
@@ -67,7 +79,7 @@ export async function sendToHfd(
 		`${COURIERS.HFD}-${delivery.shippingNumber}`,
 	]);
 	if (!shouldFulfill) {
-		return;
+		return delivery;
 	}
 	await fulfillmentController.create(session, {
 		company: COURIERS.HFD.toUpperCase(),

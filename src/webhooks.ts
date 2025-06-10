@@ -5,13 +5,23 @@ import {
 } from '@shopify/shopify-api';
 import httpContext from 'express-http-context';
 import { dd } from './datadog.js';
+import * as webhooksHandlers from './handlers/webhooks-handlers.js';
 import shopify from './shopify.js';
-// biome-ignore lint/style/useImportType: When you actually create a webhook it's not "just" a type but a usable enum
 import { WebhookSubscriptionTopic } from './types/shopify.graphql.types.js';
-// import * as webhooksHandlers from './handlers/webhooks-handlers.js';
 
-const handlers: Partial<Record<Topic, CustomHandler>> = {
-	// [WebhookSubscriptionTopic.OrdersCreate]: webhooksHandlers.ordersCreateWebhookHandler,
+const handlers: Partial<Record<Topic | PublicTopic, CustomHandler>> = {
+	CUSTOMERS_REDACT: async () => {
+		return;
+	},
+	CUSTOMERS_DATA_REQUEST: async () => {
+		return;
+	},
+	SHOP_REDACT: async () => {
+		return;
+	},
+
+	[WebhookSubscriptionTopic.FulfillmentsCreate]:
+		webhooksHandlers.fulfillmentsCreateWebhookHandler,
 };
 
 // ** DO NOT MODIFY THE FILE UNDER THIS LINE **
@@ -29,6 +39,11 @@ const webhooksConfig: Record<Topic, HttpWebhookHandlerWithCallback> =
 type Topic = `${WebhookSubscriptionTopic}`;
 // biome-ignore lint/suspicious/noExplicitAny: <explanation>
 type CustomHandler<T = any> = (body: T, shop: string) => Promise<void>;
+
+type PublicTopic =
+	| 'CUSTOMERS_DATA_REQUEST'
+	| 'CUSTOMERS_REDACT'
+	| 'SHOP_REDACT';
 
 // Helper function to convert our simple handler to the required WebhookHandlerFunction
 function createWebhookCallback(handler: CustomHandler): WebhookHandlerFunction {
