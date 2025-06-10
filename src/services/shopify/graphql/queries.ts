@@ -135,3 +135,28 @@ query FulfillmentDetails($id: ID!, $tokenNamespace: String!, $tokenKey: String!,
     }
   }
 }`;
+
+export const GET_FULFILLMENT_BY_ORDER_TAG = `#graphql
+query FulfillmentByOrderTag($input: String!, $shipmentNamespace: String!, $shipmentKey: String!, $statusesNamespace: String!, $statusesKey: String!) {
+  result: orders(first: 2, query: $input) {
+    nodes {
+      id
+      shipmentData: metafield(namespace: $shipmentNamespace, key: $shipmentKey) {
+        value
+      }
+      shipmentStatuses: metafield(namespace: $statusesNamespace, key: $statusesKey) {
+        value
+      }
+      fulfillmentOrders(first: 250) {
+        nodes {
+            id
+            fulfillments(first: 2) {
+              nodes {
+                id
+              }
+            }
+          }
+        }
+      }
+    }
+  }`;

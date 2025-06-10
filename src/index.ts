@@ -18,7 +18,7 @@ import { config } from './utils/config.js';
 import webhooks from './webhooks.js';
 
 import type { GraphqlQueryError } from '@shopify/shopify-api';
-import { sendOrdersRouter } from './routes/index.js';
+import { hfdStatusesRouter, sendOrdersRouter } from './routes/index.js';
 
 const backendPort = process.env.BACKEND_PORT as string;
 const envPort = process.env.PORT as string;
@@ -53,6 +53,7 @@ app.post(
 app.use(express.json());
 
 app.use('/api', apiLogger);
+app.use('/api/hfd/status', hfdStatusesRouter);
 
 // All endpoints after this point will require an active session
 app.use(

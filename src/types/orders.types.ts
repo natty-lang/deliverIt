@@ -4,3 +4,5 @@ export type OrderShipmentMetafieldValue = {
 	trackingNumber: string;
 	locationId: number;
 }[];
+
+export type OrderShipmentStatusMetafieldValue = string[];

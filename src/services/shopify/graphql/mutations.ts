@@ -55,3 +55,12 @@ mutation FulfillmentTrackingInfoUpdate($fulfillmentId: ID!, $trackingInfoInput: 
     }
   }
 }`;
+
+export const CREATE_FULFILLMENT_EVENT = `#graphql
+mutation fulfillmentEventCreate($fulfillmentEvent: FulfillmentEventInput!) {
+  result: fulfillmentEventCreate(fulfillmentEvent: $fulfillmentEvent) {
+    userErrors {
+      message
+    }
+  }
+}`;

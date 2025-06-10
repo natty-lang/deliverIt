@@ -120,3 +120,10 @@ export async function addTag(
 	};
 	return graphql<AddTagsMutation>(session, ADD_TAGS, tagAddInput);
 }
+
+export async function setMetafield(
+	session: Session,
+	metafieldData: MetafieldsSetInput
+) {
+	return graphql<MetafieldsSetMutation>(session, SET_METAFIELD, metafieldData);
+}

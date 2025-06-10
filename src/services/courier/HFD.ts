@@ -53,7 +53,7 @@ export class HFD extends DeliveryCourier {
 		return {
 			shippingNumber: successResponse.shipmentNumber,
 			trackingNumber: successResponse.randNumber,
-			trackingUrl: `${config('hfdTrackingBaseUrl')}/$${
+			trackingUrl: `${config('hfdTrackingBaseUrl')}/${
 				successResponse.randNumber
 			}`,
 		};
