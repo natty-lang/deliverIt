@@ -4,7 +4,7 @@ handle = "send-to-hfd"
 type = "flow_action"
 
 description = "Send fulfillment orders to HFD"
-runtime_url = "https://uploaded-emirates-textbooks-aka.trycloudflare.com/api/flow/send-order/hfd"
+runtime_url = "https://deliverit-3u4qn.ondigitalocean.app/api/flow/send-order/hfd"
 
 [settings]
 
