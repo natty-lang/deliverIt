@@ -23,14 +23,9 @@ export async function getAppSettings(
 	httpContext.set('subservice', 'get-app-settings');
 	const session = await getSessionFromStorage(req, res);
 	httpContext.set('logKey', session.shop);
-	const appData = await getAppBillingData(session);
-	const subscription =
-		(appData.appSubscriptions[0]
-			?.name as (typeof SUBSCRIPTION_PLANS)[keyof typeof SUBSCRIPTION_PLANS]) ||
-		SUBSCRIPTION_PLANS.BASIC;
 	const settings = await getSettingsByDomainAndCourier(session.shop);
 	res.status(HTTP_CODES.SUCCESS).json({
-		subscriptionPlan: subscription,
+		subscriptionPlan: SUBSCRIPTION_PLANS.PREMIUM,
 		deliveryCompany: COURIERS.HFD,
 		sendDeliveryTrigger: settings?.automaticMethod,
 		expressShippingMethodName: settings?.expressDeliveryName ?? undefined,
