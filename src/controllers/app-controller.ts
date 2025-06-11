@@ -64,7 +64,7 @@ export async function updateAppSettings(
 		where: {
 			domain_courier: {
 				domain,
-				courier: settings.deliveryCompany,
+				courier: COURIERS.HFD,
 			},
 		},
 		update: {
@@ -77,7 +77,7 @@ export async function updateAppSettings(
 		},
 		create: {
 			domain,
-			courier: settings.deliveryCompany,
+			courier: COURIERS.HFD,
 			settings: {
 				create: installationSettingsData,
 			},
