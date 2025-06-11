@@ -6,6 +6,7 @@ import type {
 	OrderShipmentMetafieldValue,
 	UseOrderResult,
 } from '../types.js';
+import { gidToRestId } from '../utils/gid-to-rest.js';
 
 export function useOrder(
 	selected: { id: string }[] | undefined
@@ -47,6 +48,7 @@ export function useOrder(
 			const orderData: { data: GetOrderQuery } = await res.json();
 			const result = orderData.data.result;
 			setOrder(result);
+			console.log(result?.fulfillmentOrders);
 			if (!result?.fulfillmentOrders?.nodes?.length) {
 				return;
 			}
@@ -62,7 +64,8 @@ export function useOrder(
 				) as OrderShipmentMetafieldValue[];
 				setShipmentData(
 					saved.find(
-						(i) => Number(i.fulfillmentOrderId) === Number(fulfillmentOrder.id)
+						(i) =>
+							Number(i.fulfillmentOrderId) === gidToRestId(fulfillmentOrder.id)
 					) ?? null
 				);
 			}

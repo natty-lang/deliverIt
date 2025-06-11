@@ -25,6 +25,7 @@ import type {
 	FulfillmentOrdersByOrderIdQuery,
 	FulfillmentOrdersByOrderIdQueryVariables,
 	MetafieldsSetMutation,
+	MetafieldsSetMutationVariables,
 } from '../types/generated/admin/admin.generated.js';
 import type { MetafieldsSetInput } from '../types/generated/admin/admin.types.js';
 import type { OrderShipmentMetafieldValue } from '../types/orders.types.js';
@@ -200,12 +201,16 @@ export async function updateShipmentMetafield(
 	}: { orderId: string; shipmentData: OrderShipmentMetafieldValue },
 	metafieldData: typeof HFD_ORDER_METAFIELD
 ) {
-	const metafieldsSetInput: MetafieldsSetInput = {
-		namespace: metafieldData.NAMESPACE,
-		key: metafieldData.KEY,
-		ownerId: orderId,
-		type: 'json',
-		value: JSON.stringify(shipmentData),
+	const metafieldsSetInput: MetafieldsSetMutationVariables = {
+		metafields: [
+			{
+				namespace: metafieldData.NAMESPACE,
+				key: metafieldData.KEY,
+				ownerId: orderId,
+				type: 'json',
+				value: JSON.stringify(shipmentData),
+			},
+		],
 	};
 	return graphql<MetafieldsSetMutation>(
 		session,

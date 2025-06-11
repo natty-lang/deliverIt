@@ -59,7 +59,7 @@ export class HFD extends DeliveryCourier {
 			}
 		);
 
-		if (data.errorCode !== '0') {
+		if (data.errorCode !== '0' && data.errorCode !== 'NULL') {
 			throw new Error(`HFD API Error: ${data.errorMessage}`);
 		}
 

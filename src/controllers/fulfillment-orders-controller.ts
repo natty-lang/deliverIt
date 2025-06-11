@@ -20,9 +20,9 @@ import type {
 	FulfillmentOrderShowQueryVariables,
 	FulfillmentOrdersByOrderIdQuery,
 } from '../types/generated/admin/admin.generated.js';
-import { FulfillmentOrderStatus } from '../types/generated/admin/admin.types.js';
 import type { OrderShipmentMetafieldValue } from '../types/orders.types.js';
 import type { SendSingleOrderBody } from '../types/send-orders-router.types.js';
+import { FulfillmentOrderStatus } from '../types/shopify.graphql.types.js';
 import type {
 	FulfillmentOrderCancellation,
 	OrderEdit,
