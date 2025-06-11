@@ -95,18 +95,15 @@ export async function createLocationMetafields(
 		[key: string]: LocationMetafieldDefinition;
 	}
 ) {
-	console.log('definitions');
 	const metafieldDefinitions = await graphql<GetMetafieldDefinitionsQuery>(
 		session,
 		GET_LOCATION_METAFIELDS
 	);
-	console.log('metafieldDefinitions', definitions);
 	for (const definition of Object.values(definitions)) {
 		const existingDefinition = metafieldDefinitions?.nodes.find(
 			(node) =>
 				node.key === definition.key && node.namespace === definition.namespace
 		);
-		console.log('existingDefinition', existingDefinition);
 		if (existingDefinition) {
 			continue;
 		}
