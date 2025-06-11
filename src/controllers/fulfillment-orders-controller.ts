@@ -204,6 +204,12 @@ export async function sendToHfd(
 			message: 'Order was fulfilled',
 		};
 	}
+	if (wasOrderSent) {
+		return {
+			success: false,
+			message: 'Shipment was already sent',
+		};
+	}
 	const hfd = new HFD();
 	const createDeliveryInput =
 		deliveryData ?? hfd.setDeliveryInput(graphqlOrder, fulfillmentOrder);
@@ -248,11 +254,14 @@ export function getFulfillmentOrderDelivery(
 ) {
 	return (
 		shipmentData.length &&
-		shipmentData?.find(
-			(shipment) =>
+		shipmentData?.find((shipment) => {
+			console.log('ggg', shipment.fulfillmentOrderId, fulfillmentOrderId);
+			console.log('yyy', shipment.locationId, locationId);
+			return (
 				Number(shipment.fulfillmentOrderId) === Number(fulfillmentOrderId) ||
 				Number(shipment.locationId) === Number(locationId)
-		)
+			);
+		})
 	);
 }
 

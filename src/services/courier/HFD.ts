@@ -75,7 +75,7 @@ export class HFD extends DeliveryCourier {
 
 	async getShippingLabel(request: GetShippingLabelRequest): Promise<Buffer> {
 		const response = await monitoredAxios.get(
-			`${config('hfdApiUrl')}/shipments/${request.shippingNumber}/label`,
+			`${config('hfdApiUrl')}/${request.shippingNumber}/label`,
 			{
 				headers: {
 					Authorization: `Bearer ${request.token}`,

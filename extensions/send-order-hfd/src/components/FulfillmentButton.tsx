@@ -11,7 +11,7 @@ export function FulfillmentButton({
 		<Box paddingBlockStart="base">
 			<Button
 				onPress={() => sendToHFD(true)}
-				disabled={selectedFulfillment?.status !== 'open'}
+				disabled={selectedFulfillment?.status !== 'OPEN'}
 				variant="primary"
 			>
 				Fulfill and Close Order
