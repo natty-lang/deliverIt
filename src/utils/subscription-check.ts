@@ -7,8 +7,8 @@ export async function checkAppSubscription(
 	requiredSubscription: (typeof SUBSCRIPTION_PLANS)[keyof typeof SUBSCRIPTION_PLANS]
 ) {
 	return true;
-	const subscription = await getAppBillingData(session);
-	return subscription.appSubscriptions?.some(
-		(s) => s.name === requiredSubscription
-	);
+	// const subscription = await getAppBillingData(session);
+	// return subscription.appSubscriptions?.some(
+	// 	(s) => s.name === requiredSubscription
+	// );
 }
