@@ -53,7 +53,6 @@ export function useOrder(
 				return;
 			}
 			const fulfillmentOrder = result.fulfillmentOrders.nodes[0];
-			console.log('fulfillmentOrder', fulfillmentOrder);
 			setSelectedFulfillment({
 				id: fulfillmentOrder.id,
 				status: fulfillmentOrder.status,

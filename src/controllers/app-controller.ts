@@ -59,7 +59,6 @@ export async function updateAppSettings(
 	const installationSettingsData = {
 		automaticMethod: settings.sendDeliveryTrigger,
 		expressDeliveryName: settings.expressShippingMethodName,
-		courier: COURIERS.HFD,
 	};
 	return db.installation.upsert({
 		where: {
