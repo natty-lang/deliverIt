@@ -1,4 +1,9 @@
-import type { Courier, Settings } from '@prisma/client';
+import type {
+	AutomaticMethod,
+	Courier,
+	Prisma,
+	Settings,
+} from '@prisma/client';
 import { COURIERS } from '../constants.js';
 import { db } from '../db.js';
 import { graphql } from '../services/shopify/graphql/graphql.js';
@@ -56,8 +61,11 @@ export async function updateAppSettings(
 	domain: string,
 	settings: SetAppSettingsBody
 ) {
-	const installationSettingsData = {
-		automaticMethod: settings.sendDeliveryTrigger,
+	const installationSettingsData: Omit<
+		Prisma.SettingsCreateInput,
+		'installation'
+	> = {
+		automaticMethod: settings.sendDeliveryTrigger as AutomaticMethod,
 		expressDeliveryName: settings.expressShippingMethodName,
 	};
 	return db.installation.upsert({
