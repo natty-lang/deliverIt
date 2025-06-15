@@ -160,5 +160,12 @@ export async function fulfillmentOrderMovedWebhookHandler(
 	if (!hasRequiredSubscription) {
 		return;
 	}
+	const settings = await getSettingsByDomainAndCourier(shop);
+	if (settings.automaticMethod !== 'ORDER_CREATED') {
+		dd({
+			message: 'Automatic method is not set to ORDER_CREATED',
+		});
+		return;
+	}
 	await handleMovedFulfillmentOrder(session, fulfillmentOrder);
 }
