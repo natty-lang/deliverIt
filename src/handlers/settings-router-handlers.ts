@@ -5,6 +5,10 @@ import {
 	updateAppSettings,
 } from '../controllers/app-controller.js';
 import { getAppBillingData } from '../controllers/billing-controller.js';
+import {
+	getHFDFulfillmentService,
+	set3plLocationMetafields,
+} from '../controllers/fulfillment-service-controller.js';
 import { getSessionFromStorage } from '../session.js';
 import type {
 	BoaRouteRequest,
@@ -24,12 +28,23 @@ export async function getAppSettings(
 	const session = await getSessionFromStorage(req, res);
 	httpContext.set('logKey', session.shop);
 	const settings = await getSettingsByDomainAndCourier(session.shop);
-	res.status(HTTP_CODES.SUCCESS).json({
-		subscriptionPlan: SUBSCRIPTION_PLANS.PREMIUM,
+	const subscriptionPlan = SUBSCRIPTION_PLANS.PREMIUM;
+	const response: GetAppSettingsResponse = {
+		subscriptionPlan,
 		deliveryCompany: COURIERS.HFD,
-		sendDeliveryTrigger: settings?.automaticMethod,
+		sendDeliveryTrigger: settings.automaticMethod,
 		expressShippingMethodName: settings?.expressDeliveryName ?? undefined,
-	});
+		fulfillmentServiceToken: undefined,
+		fulfillmentServiceClientId: undefined,
+	};
+	if (subscriptionPlan === SUBSCRIPTION_PLANS.PREMIUM) {
+		const fulfillmentService = await getHFDFulfillmentService(session);
+		response.fulfillmentServiceToken =
+			fulfillmentService?.location?.token?.value;
+		response.fulfillmentServiceClientId =
+			fulfillmentService?.location?.clientId?.value;
+	}
+	res.status(HTTP_CODES.SUCCESS).json(response);
 }
 
 export async function setAppSettings(
@@ -41,6 +56,13 @@ export async function setAppSettings(
 	const session = await getSessionFromStorage(req, res);
 	httpContext.set('logKey', session.shop);
 	await updateAppSettings(session.shop, req.body);
+	const {
+		fulfillmentServiceToken: token,
+		fulfillmentServiceClientId: clientId,
+	} = req.body;
+	if (token && clientId) {
+		await set3plLocationMetafields(session, { token, clientId });
+	}
 	res.status(HTTP_CODES.SUCCESS).json({
 		success: true,
 		message: 'Settings were updated',

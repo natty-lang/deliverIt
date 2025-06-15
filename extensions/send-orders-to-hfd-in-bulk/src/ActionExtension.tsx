@@ -38,7 +38,7 @@ function App() {
 				) : isSuccess ? (
 					<Text>Orders started to send to HFD. You can close this window.</Text>
 				) : (
-					<Text>Submit sending orders</Text>
+					<Text>Choose an action</Text>
 				)}
 			</BlockStack>
 		</AdminAction>

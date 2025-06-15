@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { UseSendToHFDProps, UseSendToHFDResult } from '../types';
 
 export function useSendToHFD({
@@ -7,14 +7,19 @@ export function useSendToHFD({
 	selectedShippingType,
 	addressRemarks,
 	pickupPointNumber,
+	fetchOrder,
 }: UseSendToHFDProps): UseSendToHFDResult {
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 	const [error, setError] = useState<string | null>(null);
 	const [orderSent, setOrderSent] = useState<boolean>(false);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
+	useEffect(() => {
+		setError(null);
+	}, [selectedFulfillment]);
 	const sendToHFD = async (shouldFulfill: boolean) => {
 		if (!selectedFulfillment) {
-			setError('No fulfillment order selected');
+			setError('No fulfillment order was selected');
 			return;
 		}
 		setIsLoading(true);
@@ -36,12 +41,21 @@ export function useSendToHFD({
 					shouldFulfill,
 				}),
 			});
+			const defaultErrorMessage = shouldFulfill
+				? 'Failed to fulfill order'
+				: 'Failed to send order';
 			const responseData = await res.json();
 			if (!res.ok) {
-				setError(responseData.message || 'Failed to send order');
+				setError(responseData.message || defaultErrorMessage);
 				setOrderSent(false);
 				return;
 			}
+			if (!responseData.success) {
+				setError(responseData.message || defaultErrorMessage);
+				setOrderSent(false);
+				return;
+			}
+			fetchOrder();
 			setOrderSent(true);
 		} catch (error: unknown) {
 			setError(

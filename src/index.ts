@@ -21,6 +21,7 @@ import webhooks from './webhooks.js';
 import type { GraphqlQueryError } from '@shopify/shopify-api';
 import {
 	flowRouter,
+	fulfillmentServiceRouter,
 	hfdStatusesRouter,
 	sendOrdersRouter,
 	settingsRouter,
@@ -63,6 +64,7 @@ app.use('/api', apiLogger);
 app.use('/api/hfd/flow/delivery', flowAuth, flowRouter);
 app.use('/hfd/labels', shopify.ensureInstalledOnShop(), shippingsRouter);
 app.use('/api/hfd/status', hfdStatusesRouter);
+app.use('/api/fulfillment-service', fulfillmentServiceRouter);
 
 // All endpoints after this point will require an active session
 app.use(
@@ -74,7 +76,6 @@ app.use(
 	}),
 	shopify.validateAuthenticatedSession()
 );
-
 app.use('/api/settings', settingsRouter);
 app.use('/api/hfd/admin/delivery', sendOrdersRouter);
 

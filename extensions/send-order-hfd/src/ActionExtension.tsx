@@ -9,7 +9,6 @@ import {
 	useApi,
 } from '@shopify/ui-extensions-react/admin';
 import { useEffect, useState } from 'react';
-import { FulfillmentButton } from './components/FulfillmentButton.js';
 import { FulfillmentOrders } from './components/FulfillmentOrders.jsx';
 import { PrintButton } from './components/PrintButton.js';
 import { ShippingType } from './components/ShippingType.jsx';
@@ -36,13 +35,20 @@ function App() {
 		setSelectedFulfillment,
 		shipmentData,
 		fetchOrder,
+		error: orderError,
 	} = useOrder(data.selected);
-	const { isLoading, error, orderSent, sendToHFD } = useSendToHFD({
+	const {
+		isLoading,
+		error: sendToHFDError,
+		orderSent,
+		sendToHFD,
+	} = useSendToHFD({
 		selectedFulfillment,
 		selectedPackageNumber,
 		selectedShippingType,
 		addressRemarks,
 		pickupPointNumber,
+		fetchOrder,
 	});
 	// biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
 	useEffect(() => {
@@ -62,17 +68,30 @@ function App() {
 				: null
 		);
 	}
+	const isPrimaryActionDisabled =
+		isLoading || !selectedFulfillment || selectedFulfillment?.status !== 'OPEN';
+	const error = orderError || sendToHFDError;
 	return (
 		<AdminAction
-			title="HFD"
+			title="Select Fulfillment Order to send to HFD"
 			primaryAction={
-				<Button
-					variant="primary"
-					disabled={isLoading || !selectedFulfillment || orderSent}
-					onPress={() => sendToHFD(false)}
-				>
-					{orderSent ? 'Shipment was created' : 'Create shipment'}
-				</Button>
+				shipmentData ? (
+					<Button
+						variant="primary"
+						disabled={isPrimaryActionDisabled}
+						onPress={() => sendToHFD(true)}
+					>
+						Fulfill and Close Order
+					</Button>
+				) : (
+					<Button
+						variant="primary"
+						disabled={isPrimaryActionDisabled || orderSent}
+						onPress={() => sendToHFD(false)}
+					>
+						{orderSent ? 'Shipment was created' : 'Create shipment'}
+					</Button>
+				)
 			}
 			secondaryAction={
 				<Button variant="secondary" onPress={close}>
@@ -81,11 +100,9 @@ function App() {
 			}
 		>
 			<BlockStack>
-				<Text fontWeight="bold">Select Fulfillment Order to send to HFD</Text>
-				{error && <Banner tone="critical">{error}</Banner>}
 				{!order && <Text>Loading...</Text>}
 				{order && (
-					<Box padding="base">
+					<>
 						<FulfillmentOrders
 							fulfillmentOrders={order.fulfillmentOrders}
 							selected={selectedFulfillment}
@@ -98,11 +115,6 @@ function App() {
 								shippingNumber={shipmentData?.shippingNumber}
 							/>
 						)}
-						<FulfillmentButton
-							selectedFulfillment={selectedFulfillment}
-							sendToHFD={sendToHFD}
-						/>
-
 						<ShippingType
 							selectedShippingType={selectedShippingType}
 							setSelectedShippingType={setSelectedShippingType}
@@ -113,6 +125,11 @@ function App() {
 							selectedPackageNumber={selectedPackageNumber}
 							setSelectedPackageNumber={setSelectedPackageNumber}
 						/>
+					</>
+				)}
+				{error && (
+					<Box padding="base">
+						<Banner tone="critical">{error}</Banner>
 					</Box>
 				)}
 			</BlockStack>

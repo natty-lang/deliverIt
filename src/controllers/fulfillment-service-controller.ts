@@ -11,6 +11,7 @@ import {
 	GET_FULFILLMENT_ORDER_DETAILS,
 	GET_FULFILLMENT_SERVICE,
 	REQUEST_TO_FULFILL_3PL_FULFILLMENT_ORDER,
+	SET_METAFIELD,
 	UPDATE_FULFILLMENT_SERVICE,
 	graphql,
 } from '../services/shopify/graphql/index.js';
@@ -26,7 +27,10 @@ import type {
 	FulfillmentServiceDeleteMutationVariables,
 	FulfillmentServiceUpdateMutation,
 	FulfillmentServiceUpdateMutationVariables,
+	MetafieldsSetMutation,
+	MetafieldsSetMutationVariables,
 	ShopFulfillmentServicesQuery,
+	ShopFulfillmentServicesQueryVariables,
 } from '../types/generated/admin/admin.generated.js';
 import { checkAppSubscription, config } from '../utils/index.js';
 import { getSettingsByDomainAndCourier } from './app-controller.js';
@@ -48,9 +52,17 @@ export async function deleteFulfillmentService(
 }
 
 export async function getHFDFulfillmentService(session: Session) {
+	const fulfillmentServiceInput: ShopFulfillmentServicesQueryVariables = {
+		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+		clientIdNamespace:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+	};
 	const fulfillmentServices = await graphql<ShopFulfillmentServicesQuery>(
 		session,
-		GET_FULFILLMENT_SERVICE
+		GET_FULFILLMENT_SERVICE,
+		fulfillmentServiceInput
 	);
 	return fulfillmentServices.fulfillmentServices.find(
 		(fs) => fs.handle === HFD_FULFILLMENT_SERVICE_HANDLE
@@ -79,6 +91,7 @@ export async function updateFulfillmentService(
 			id: fulfillmentServiceId,
 			callbackUrl: `${config('appUrl')}/api/fulfillment-service/`,
 		};
+
 	await graphql<FulfillmentServiceUpdateMutation>(
 		session,
 		UPDATE_FULFILLMENT_SERVICE,
@@ -130,10 +143,6 @@ export async function send3PLFulfillmentOrder(
 		});
 		return;
 	}
-	const settings = await getSettingsByDomainAndCourier(domain);
-	if (settings.automaticMethod !== 'ORDER_CREATED') {
-		return;
-	}
 
 	const getFulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
 		id: fulfillmentOrderId,
@@ -179,6 +188,17 @@ export async function requestToFulfill3PLFulfillmentOrder(
 		});
 		return;
 	}
+
+	const shouldRequest = await is3plFulfillmentOrder(
+		session,
+		fulfillmentOrderId
+	);
+	if (!shouldRequest) {
+		dd({
+			message: 'Fulfillment order is not assigned to 3PL fulfillment service',
+		});
+		return;
+	}
 	const fulfillFulfillmentOrderInput: FulfillmentOrderSubmitFulfillmentRequestMutationVariables =
 		{
 			id: fulfillmentOrderId,
@@ -187,5 +207,71 @@ export async function requestToFulfill3PLFulfillmentOrder(
 		session,
 		REQUEST_TO_FULFILL_3PL_FULFILLMENT_ORDER,
 		fulfillFulfillmentOrderInput
+	);
+}
+
+export async function set3plLocationMetafields(
+	session: Session,
+	{ token, clientId }: { token: string; clientId: string }
+) {
+	const service = await getHFDFulfillmentService(session);
+	if (!service) {
+		return;
+	}
+	const setLocationMetafieldsInput: MetafieldsSetMutationVariables = {
+		metafields: [
+			{
+				namespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+				key: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+				value: token,
+				ownerId: service.location.id,
+			},
+			{
+				namespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+				key: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+				value: clientId,
+				ownerId: service.location.id,
+			},
+		],
+	};
+	await graphql<MetafieldsSetMutation>(
+		session,
+		SET_METAFIELD,
+		setLocationMetafieldsInput
+	);
+}
+
+export async function is3plFulfillmentOrder(
+	session: Session,
+	fulfillmentOrderId: string
+) {
+	const fulfillmentService = await getHFDFulfillmentService(session);
+	if (!fulfillmentService) {
+		dd({
+			message: 'No fulfillment service found',
+			status: 'error',
+		});
+		return;
+	}
+	const fulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
+		id: fulfillmentOrderId,
+		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+		clientIdNamespace:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+		expressDeliveryToken:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+		expressDeliveryClientId:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
+	};
+	const fulfillmentOrder = await graphql<FulfillmentOrderShowQuery>(
+		session,
+		GET_FULFILLMENT_ORDER_DETAILS,
+		fulfillmentOrderInput
+	);
+	return (
+		fulfillmentOrder.assignedLocation.location.id ===
+		fulfillmentService.location.id
 	);
 }

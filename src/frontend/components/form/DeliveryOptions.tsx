@@ -1,4 +1,4 @@
-import { Divider, FormLayout, TextField } from '@shopify/polaris';
+import { Divider, TextField } from '@shopify/polaris';
 import React from 'react';
 import { COURIERS } from '../../constants.js';
 import type { AppSettings } from '../../types/settings.types.js';

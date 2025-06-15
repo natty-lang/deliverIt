@@ -42,19 +42,18 @@ export class HFD extends DeliveryCourier {
 			session.shop,
 			COURIERS.HFD
 		);
-		const orderData = await this.getFulfillmentOrderData(
+		const { token, ...requestBody } = await this.getFulfillmentOrderData(
 			session,
 			request,
 			settings
 		);
-
 		const { data } = await monitoredAxios.post<HFDCreateDeliveryResponse>(
 			`${config('hfdApiUrl')}/create`,
-			orderData,
+			requestBody,
 			{
 				headers: {
 					'Content-Type': 'application/json',
-					Authorization: `Bearer ${orderData.token}`,
+					Authorization: `Bearer ${token}`,
 				},
 			}
 		);
@@ -95,7 +94,7 @@ export class HFD extends DeliveryCourier {
 		request: CancelDeliveryRequest
 	): Promise<CancelDeliveryResponse> {
 		const { data } = await monitoredAxios.delete<HFDCancelDeliveryResponse>(
-			`${config('hfdApiUrl')}/shipments/${request.trackingNumber}`,
+			`${config('hfdApiUrl')}/${request.trackingNumber}`,
 			{
 				headers: {
 					Authorization: `Bearer ${request.token}`,
@@ -160,10 +159,6 @@ export class HFD extends DeliveryCourier {
 			settings?.expressDeliveryName,
 			order.order.shippingLines?.nodes[0]?.title
 		);
-
-		if (!token || !clientId) {
-			throw new Error('HFD API Error: No token or clientId found');
-		}
 		return {
 			token,
 			clientNumber: clientId,

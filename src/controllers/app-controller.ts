@@ -1,8 +1,9 @@
-import type {
-	AutomaticMethod,
-	Courier,
-	Prisma,
-	Settings,
+import {
+	$Enums,
+	type AutomaticMethod,
+	type Courier,
+	type Prisma,
+	type Settings,
 } from '@prisma/client';
 import { COURIERS } from '../constants.js';
 import { db } from '../db.js';
@@ -54,7 +55,10 @@ export async function isShopFulfilledBased(
 		},
 	});
 
-	return installation?.settings?.isFulfilledBased ?? false;
+	return (
+		installation?.settings?.automaticMethod ===
+		$Enums.AutomaticMethod.FULFILLMENT_CREATED
+	);
 }
 
 export async function updateAppSettings(

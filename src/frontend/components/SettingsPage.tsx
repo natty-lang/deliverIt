@@ -3,62 +3,52 @@ import {
 	Divider,
 	Form,
 	FormLayout,
-	Select,
 	SkeletonBodyText,
 } from '@shopify/polaris';
 import React from 'react';
 import { useSettingsForm } from '../hooks/forms/index.js';
-import type { AutomaticMethod } from '../types/settings.types.js';
 import { FormErrors } from './FormErrors.jsx';
+import { PremiumSettings } from './form/PremiumSettings.jsx';
 import { DeliveryCompanySelector, DeliveryOptions } from './form/index.js';
 
 export function SettingsForm() {
-	const { form, isFetching, subscriptionPlan, deliveryCompany } =
+	const { isDirty, form, isFetching, subscriptionPlan, deliveryCompany } =
 		useSettingsForm();
 
 	const {
-		fields: { sendDeliveryTrigger, expressShippingMethodName },
+		fields: {
+			sendDeliveryTrigger,
+			expressShippingMethodName,
+			fulfillmentServiceToken,
+			fulfillmentServiceClientId,
+		},
 		submit,
 		submitting,
-		dirty,
 		submitErrors,
 	} = form;
-	// Hardcoded delivery companies and send order options
-	const deliveryCompanies = [{ label: 'HFD', value: 'HFD' }];
-	const sendOrderOptions = [
-		{ label: 'Order Created', value: 'ORDER_CREATED' },
-		{ label: 'Fulfillment Created', value: 'FULFILLMENT_CREATED' },
-		{ label: 'Delayed', value: 'DELAYED' },
-		{ label: 'Manual', value: 'MANUAL' },
-	];
 
 	const isPremium = subscriptionPlan === 'premium';
 
 	if (isFetching) {
 		return <SkeletonBodyText />;
 	}
+
 	return (
 		<Form onSubmit={submit}>
 			<FormErrors submitErrors={submitErrors} />
 			<Divider borderColor="transparent" borderWidth="100" />
 			<FormLayout>
-				<DeliveryCompanySelector
+				{/* <DeliveryCompanySelector
 					deliveryCompanies={deliveryCompanies}
 					deliveryCompany={deliveryCompany}
-				/>
+					/> */}
 
 				{isPremium && (
-					<>
-						<Divider borderColor="transparent" borderWidth="100" />
-						<Select
-							label="Send Orders"
-							options={sendOrderOptions}
-							value={sendDeliveryTrigger.value}
-							onChange={(selected: AutomaticMethod) =>
-								sendDeliveryTrigger.onChange(selected)
-							}
-						/>
-					</>
+					<PremiumSettings
+						sendDeliveryTrigger={sendDeliveryTrigger}
+						fulfillmentServiceToken={fulfillmentServiceToken}
+						fulfillmentServiceClientId={fulfillmentServiceClientId}
+					/>
 				)}
 
 				<DeliveryOptions
@@ -66,7 +56,12 @@ export function SettingsForm() {
 					expressShippingMethodName={expressShippingMethodName}
 				/>
 
-				<Button variant="primary" submit loading={submitting} disabled={!dirty}>
+				<Button
+					variant="primary"
+					submit
+					loading={submitting}
+					disabled={!isDirty}
+				>
 					Save
 				</Button>
 			</FormLayout>

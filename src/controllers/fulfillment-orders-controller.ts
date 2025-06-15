@@ -25,6 +25,7 @@ import type { SendSingleOrderBody } from '../types/send-orders-router.types.js';
 import { FulfillmentOrderStatus } from '../types/shopify.graphql.types.js';
 import type {
 	FulfillmentOrderCancellation,
+	FulfillmentOrderMoved,
 	OrderEdit,
 } from '../types/shopify.rest.types.js';
 import {
@@ -33,67 +34,73 @@ import {
 	gidToRestId,
 } from '../utils/index.js';
 import { getSettingsByDomainAndCourier } from './app-controller.js';
+import {
+	getHFDFulfillmentService,
+	requestToFulfill3PLFulfillmentOrder,
+} from './fulfillment-service-controller.js';
 import * as fulfillmentController from './fulfillments-controller.js';
 import * as ordersController from './orders-controller.js';
 
 export async function cancelFulfillmentOrder(
 	session: Session,
-	fulfillmentOrder: FulfillmentOrderCancellation['fulfillment_order']
+	fulfillmentOrder:
+		| FulfillmentOrderCancellation['fulfillment_order']
+		| FulfillmentOrderMoved['original_fulfillment_order']
 ) {
-	const settings = await getSettingsByDomainAndCourier(session.shop);
-	const fulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
-		id: fulfillmentOrder.id,
-		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
-		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
-		clientIdNamespace:
-			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
-		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
-		shipmentKey: HFD_ORDER_METAFIELD.KEY,
-		expressDeliveryToken:
-			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
-		expressDeliveryClientId:
-			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
-	};
-	const graphqlFulfillmentOrder = await graphql<FulfillmentOrderShowQuery>(
-		session,
-		GET_FULFILLMENT_ORDER_DETAILS,
-		fulfillmentOrderInput
-	);
-	const shipmentData = JSON.parse(
-		graphqlFulfillmentOrder.order.shipmentData?.value ?? '[]'
-	) as OrderShipmentMetafieldValue;
-	const deliveryData = getFulfillmentOrderDelivery(
-		shipmentData,
-		fulfillmentOrder.id,
-		graphqlFulfillmentOrder.assignedLocation?.location?.legacyResourceId
-	);
-	if (!deliveryData || !deliveryData.trackingNumber) {
-		const responseMessage = 'Fulfillment order has no tracking number';
+	try {
+		const settings = await getSettingsByDomainAndCourier(session.shop);
+		const fulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
+			id: fulfillmentOrder.id,
+			tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+			tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+			clientIdNamespace:
+				HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+			clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+			shipmentKey: HFD_ORDER_METAFIELD.KEY,
+			expressDeliveryToken:
+				HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+			expressDeliveryClientId:
+				HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
+		};
+		const graphqlFulfillmentOrder = await graphql<FulfillmentOrderShowQuery>(
+			session,
+			GET_FULFILLMENT_ORDER_DETAILS,
+			fulfillmentOrderInput
+		);
+		const shipmentData = JSON.parse(
+			graphqlFulfillmentOrder.order.shipmentData?.value ?? '[]'
+		) as OrderShipmentMetafieldValue;
+		const deliveryData = getFulfillmentOrderDelivery(
+			shipmentData,
+			gidToRestId(fulfillmentOrder.id)
+		);
+		if (!deliveryData || !deliveryData.trackingNumber) {
+			const responseMessage = 'Fulfillment order has no tracking number';
+			dd({
+				message: responseMessage,
+				status: 'error',
+			});
+			return { success: false, message: responseMessage };
+		}
+		const { token } = getHFDLocationTokenAndClientId(
+			graphqlFulfillmentOrder.assignedLocation?.location,
+			settings?.expressDeliveryName,
+			graphqlFulfillmentOrder.order.shippingLines?.nodes[0]?.title
+		);
+
+		const hfd = new HFD();
+		await hfd.cancelDelivery({
+			trackingNumber: deliveryData.trackingNumber,
+			token,
+		});
+		return { success: true, message: 'Fulfillment order was cancelled' };
+	} catch (e) {
 		dd({
-			message: responseMessage,
+			message:
+				e instanceof Error ? e.message : 'Error in cancelFulfillmentOrder',
 			status: 'error',
 		});
-		return { success: false, message: responseMessage };
 	}
-	const { token } = getHFDLocationTokenAndClientId(
-		graphqlFulfillmentOrder.assignedLocation?.location,
-		settings?.expressDeliveryName,
-		graphqlFulfillmentOrder.order.shippingLines?.nodes[0]?.title
-	);
-	if (!token) {
-		const responseMessage = 'Fulfillment order location has no HFD token';
-		dd({
-			message: responseMessage,
-			status: 'error',
-		});
-		return { success: false, message: responseMessage };
-	}
-	const hfd = new HFD();
-	await hfd.cancelDelivery({
-		trackingNumber: deliveryData.trackingNumber,
-		token,
-	});
-	return { success: true, message: 'Fulfillment order was cancelled' };
 }
 
 export type GraphqlOrder =
@@ -178,8 +185,7 @@ export async function sendToHfd(
 	const location = fulfillmentOrder.assignedLocation?.location;
 	const wasOrderSent = getFulfillmentOrderDelivery(
 		shipmentData,
-		fulfillmentOrderRestId,
-		location?.legacyResourceId
+		fulfillmentOrderRestId
 	);
 	if (wasOrderSent && !deliveryData) {
 		dd({
@@ -193,12 +199,16 @@ export async function sendToHfd(
 		deliveryData &&
 		fulfillmentOrder.status === FulfillmentOrderStatus.Open
 	) {
-		await fulfillmentController.create(session, {
-			company: COURIERS.HFD.toUpperCase(),
-			fulfillmentOrderId: fulfillmentOrder.id,
-			trackingNumber: String(wasOrderSent.trackingNumber),
-			trackingUrl: `${config('hfdTrackingBaseUrl')}/$${wasOrderSent.trackingNumber}`,
-		});
+		await fulfillmentController.create(
+			session,
+			{
+				company: COURIERS.HFD.toUpperCase(),
+				fulfillmentOrderId: fulfillmentOrder.id,
+				trackingNumber: String(wasOrderSent.trackingNumber),
+				trackingUrl: `${config('hfdTrackingBaseUrl')}/$${wasOrderSent.trackingNumber}`,
+			},
+			fulfillmentOrder.requestStatus
+		);
 		return {
 			success: true,
 			message: 'Order was fulfilled',
@@ -235,12 +245,16 @@ export async function sendToHfd(
 			data: delivery,
 		};
 	}
-	await fulfillmentController.create(session, {
-		company: COURIERS.HFD.toUpperCase(),
-		fulfillmentOrderId: fulfillmentOrder.id,
-		trackingNumber: String(delivery.trackingNumber),
-		trackingUrl: delivery.trackingUrl,
-	});
+	await fulfillmentController.create(
+		session,
+		{
+			company: COURIERS.HFD.toUpperCase(),
+			fulfillmentOrderId: fulfillmentOrder.id,
+			trackingNumber: String(delivery.trackingNumber),
+			trackingUrl: delivery.trackingUrl,
+		},
+		fulfillmentOrder.requestStatus
+	);
 	return {
 		success: true,
 		message: 'Shipment was successfully sent and order was fulfilled',
@@ -249,19 +263,14 @@ export async function sendToHfd(
 
 export function getFulfillmentOrderDelivery(
 	shipmentData: OrderShipmentMetafieldValue,
-	fulfillmentOrderId: string | number,
-	locationId: string | number
+	fulfillmentOrderId: string | number
 ) {
 	return (
 		shipmentData.length &&
-		shipmentData?.find((shipment) => {
-			console.log('ggg', shipment.fulfillmentOrderId, fulfillmentOrderId);
-			console.log('yyy', shipment.locationId, locationId);
-			return (
-				Number(shipment.fulfillmentOrderId) === Number(fulfillmentOrderId) ||
-				Number(shipment.locationId) === Number(locationId)
-			);
-		})
+		shipmentData?.find(
+			(shipment) =>
+				Number(shipment.fulfillmentOrderId) === Number(fulfillmentOrderId)
+		)
 	);
 }
 
@@ -299,4 +308,41 @@ export function getUpdatedFulfillmentOrders(
 
 		return hasModifiedLineItems ? [fulfillmentOrder] : [];
 	});
+}
+
+export async function handleMovedFulfillmentOrder(
+	session: Session,
+	fulfillmentOrder: FulfillmentOrderMoved
+) {
+	const fulfillmentService = await getHFDFulfillmentService(session);
+	if (!fulfillmentService) {
+		dd({
+			message: 'Fulfillment service was not found',
+		});
+		return;
+	}
+	const locationId = fulfillmentService.location.id;
+	if (
+		locationId !== fulfillmentOrder.source_location.id &&
+		locationId !== fulfillmentOrder.destination_location_id
+	) {
+		dd({
+			message: 'Fulfillment order is not related to the fulfillment service',
+		});
+		return;
+	}
+
+	if (fulfillmentOrder.source_location.id === locationId) {
+		await cancelFulfillmentOrder(
+			session,
+			fulfillmentOrder.original_fulfillment_order
+		);
+	}
+
+	if (fulfillmentOrder.destination_location_id === locationId) {
+		await requestToFulfill3PLFulfillmentOrder(
+			session.shop,
+			fulfillmentOrder.moved_fulfillment_order.id
+		);
+	}
 }

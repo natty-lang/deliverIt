@@ -25,6 +25,7 @@ export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
     result: fulfillmentOrder(id: $id) {
       id
       status
+      requestStatus
       assignedLocation {
         location {
           legacyResourceId
@@ -119,6 +120,7 @@ query GetOrder($id: ID!, $shipmentNamespace: String!, $shipmentKey: String!) {
     fulfillmentOrders(first: 250) {
       nodes {
         id
+        requestStatus
         status
         assignedLocation {
           location {
@@ -159,6 +161,7 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
       fulfillmentOrders(first: 250, displayable: true) {
         nodes {
           status
+          requestStatus
           id
           lineItems(first: 250) {
             nodes {
@@ -190,13 +193,19 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
   }
 `;
 export const GET_FULFILLMENT_SERVICE = `#graphql
-query ShopFulfillmentServices {
+query ShopFulfillmentServices($tokenNamespace: String!, $tokenKey: String!, $clientIdNamespace: String!, $clientIdKey: String!) {
   result: shop {
     fulfillmentServices{
       handle
       id
       location {
         id
+        token: metafield(namespace: $tokenNamespace, key: $tokenKey) {
+          value
+        }
+        clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {
+          value
+        }
       }
     }
   }
@@ -238,10 +247,11 @@ query FulfillmentDetails($id: ID!, $tokenNamespace: String!, $tokenKey: String!,
         }
       }
     }
-    fulfillmentOrders(first: 2) {
+    fulfillmentOrders(first: 10) {
       nodes {
         id
         status
+        requestStatus
         assignedLocation {
           location {
             id
@@ -280,6 +290,7 @@ query FulfillmentByOrderTag($input: String!, $shipmentNamespace: String!, $shipm
       fulfillmentOrders(first: 250) {
         nodes {
             id
+            requestStatus
             fulfillments(first: 2) {
               nodes {
                 id

@@ -8,6 +8,7 @@ import {
 import { dd } from '../datadog.js';
 import { graphql } from '../services/shopify/graphql/graphql.js';
 import {
+	ACCEPT_FULFILLMENT_ORDER,
 	CREATE_FULFILLMENT,
 	CREATE_FULFILLMENT_EVENT,
 	UPDATE_FULFILLMENT_INFO,
@@ -22,17 +23,20 @@ import type {
 	FulfillmentCreateMutationVariables,
 	FulfillmentEventCreateMutation,
 	FulfillmentEventCreateMutationVariables,
+	FulfillmentOrderAcceptFulfillmentRequestMutation,
+	FulfillmentOrderAcceptFulfillmentRequestMutationVariables,
 	FulfillmentTrackingInfoUpdateMutation,
 	FulfillmentTrackingInfoUpdateMutationVariables,
+	MetafieldsSetMutationVariables,
 } from '../types/generated/admin/admin.generated.js';
 import type { FulfillmentTrackingParams } from '../types/index.js';
 import type {
 	OrderShipmentMetafieldValue,
 	OrderShipmentStatusMetafieldValue,
 } from '../types/orders.types.js';
-import type {
-	FulfillmentEventStatus,
-	MetafieldsSetInput,
+import {
+	type FulfillmentEventStatus,
+	FulfillmentOrderRequestStatus,
 } from '../types/shopify.graphql.types.js';
 import { config } from '../utils/config.js';
 import { gidToRestId } from '../utils/gid-to-rest-id.js';
@@ -45,7 +49,14 @@ export type FulfillmentInput = {
 	trackingUrl: string;
 	company: string;
 };
-export async function create(session: Session, fulfillment: FulfillmentInput) {
+export async function create(
+	session: Session,
+	fulfillment: FulfillmentInput,
+	requestStatus: FulfillmentOrderRequestStatus
+) {
+	if (requestStatus === FulfillmentOrderRequestStatus.Submitted) {
+		await acceptFulfillmentOrder(session, fulfillment.fulfillmentOrderId);
+	}
 	const createFulfillmentInput: FulfillmentCreateMutationVariables = {
 		fulfillment: {
 			lineItemsByFulfillmentOrder: [
@@ -143,10 +154,14 @@ export async function getFulfillmentByOrderTag(
 		graphqlOrder?.shipmentStatuses?.value ?? '[]'
 	) as OrderShipmentStatusMetafieldValue;
 	statuses.push(`${new Date().toISOString()} ${statusMessage}`);
-	const metafieldData: MetafieldsSetInput = {
-		...HFD_STATUS_METAFIELD,
-		ownerId: graphqlOrder.id,
-		value: JSON.stringify(statuses),
+	const metafieldData: MetafieldsSetMutationVariables = {
+		metafields: [
+			{
+				...HFD_STATUS_METAFIELD,
+				ownerId: graphqlOrder.id,
+				value: JSON.stringify(statuses),
+			},
+		],
 	};
 	await setMetafield(session, metafieldData);
 	const deliveryData = JSON.parse(
@@ -162,12 +177,12 @@ export async function getFulfillmentByOrderTag(
 		});
 		return null;
 	}
-	const fulfillment = graphqlOrder?.fulfillmentOrders?.nodes.find(
+	const fulfillments = graphqlOrder?.fulfillmentOrders?.nodes.find(
 		(fulfillment) =>
 			gidToRestId(fulfillment.id) === fulfillmentOrder.fulfillmentOrderId
-	);
+	)?.fulfillments?.nodes;
 	const shouldFulfill = HFD_STATUSES_FOR_FULFILLMENT.includes(statusCode);
-	if (!fulfillment && !shouldFulfill) {
+	if (!fulfillments?.length && !shouldFulfill) {
 		dd({
 			message: `Fulfillment was not found for fulfillment order ${fulfillmentOrder.fulfillmentOrderId}`,
 			status: 'error',
@@ -175,20 +190,24 @@ export async function getFulfillmentByOrderTag(
 		return null;
 	}
 	if (shouldFulfill) {
-		const fulfillment = await create(session, {
-			fulfillmentOrderId: restIdToGid(
-				fulfillmentOrder.fulfillmentOrderId,
-				'FulfillmentOrder'
-			),
-			trackingNumber: fulfillmentOrder.trackingNumber,
-			trackingUrl: `${config('hfdTrackingBaseUrl')}/${
-				fulfillmentOrder.trackingNumber
-			}`,
-			company: COURIERS.HFD,
-		});
+		const fulfillment = await create(
+			session,
+			{
+				fulfillmentOrderId: restIdToGid(
+					fulfillmentOrder.fulfillmentOrderId,
+					'FulfillmentOrder'
+				),
+				trackingNumber: fulfillmentOrder.trackingNumber,
+				trackingUrl: `${config('hfdTrackingBaseUrl')}/${
+					fulfillmentOrder.trackingNumber
+				}`,
+				company: COURIERS.HFD,
+			},
+			FulfillmentOrderRequestStatus.Submitted
+		);
 		return fulfillment?.fulfillment?.id;
 	}
-	return fulfillment?.id;
+	return fulfillments?.[0]?.id;
 }
 
 export function getFulfillmentEventStatus(
@@ -198,4 +217,19 @@ export function getFulfillmentEventStatus(
 		statuses.includes(statusCode)
 	);
 	return status ? (status[0] as FulfillmentEventStatus) : null;
+}
+
+export async function acceptFulfillmentOrder(
+	session: Session,
+	fulfillmentOrderId: string
+) {
+	const fulfillmentOrderInput: FulfillmentOrderAcceptFulfillmentRequestMutationVariables =
+		{
+			id: fulfillmentOrderId,
+		};
+	return graphql<FulfillmentOrderAcceptFulfillmentRequestMutation>(
+		session,
+		ACCEPT_FULFILLMENT_ORDER,
+		fulfillmentOrderInput
+	);
 }

@@ -59,6 +59,7 @@ export type UseSendToHFDProps = {
 	selectedShippingType: '35' | '50';
 	addressRemarks: string;
 	pickupPointNumber: string;
+	fetchOrder: () => Promise<void>;
 };
 
 export type UseSendToHFDResult = {

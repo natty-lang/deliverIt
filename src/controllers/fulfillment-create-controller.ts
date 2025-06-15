@@ -12,6 +12,7 @@ import type {
 	FulfillmentDetailsQuery,
 	FulfillmentDetailsQueryVariables,
 } from '../types/generated/admin/admin.generated.js';
+import { FulfillmentOrderStatus } from '../types/shopify.graphql.types.js';
 import { sendToHfd } from './fulfillment-orders-controller.js';
 
 export async function getFulfillmentOrderData(
@@ -34,21 +35,23 @@ export async function getFulfillmentOrderData(
 		graphqlFulfillmentInput
 	);
 
-	const { location, fulfillmentOrders } = graphqlFulfillment;
-
-	if (!location?.clientId?.value.trim() && !location?.token?.value.trim()) {
-		return;
-	}
-	if (fulfillmentOrders.nodes.length !== 1) {
+	const openFulfillmentOrders =
+		graphqlFulfillment.fulfillmentOrders.nodes.filter(
+			(fo) => fo.status === FulfillmentOrderStatus.Open
+		);
+	if (openFulfillmentOrders.length !== 1) {
 		dd({
-			message: `Expected exactly 1 fulfillmentOrder in HFD but found ${fulfillmentOrders.nodes.length}`,
+			message: `Expected exactly 1 fulfillmentOrder in HFD but found ${openFulfillmentOrders.length}`,
 			status: 'error',
 		});
 		return;
 	}
 	// This webhook only supports a single fulfillment order.
-	const fulfillmentOrder = fulfillmentOrders.nodes[0];
-
+	const fulfillmentOrder = openFulfillmentOrders[0];
+	const location = fulfillmentOrder.assignedLocation.location;
+	if (!location?.clientId?.value.trim() && !location?.token?.value.trim()) {
+		return;
+	}
 	return sendToHfd(
 		session,
 		{

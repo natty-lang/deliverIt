@@ -1,8 +1,14 @@
 import httpContext from 'express-http-context';
 import { COURIERS, SUBSCRIPTION_PLANS } from '../constants.js';
-import { isShopFulfilledBased } from '../controllers/app-controller.js';
+import {
+	getSettingsByDomainAndCourier,
+	isShopFulfilledBased,
+} from '../controllers/app-controller.js';
 import { getFulfillmentOrderData } from '../controllers/fulfillment-create-controller.js';
-import { cancelFulfillmentOrder } from '../controllers/fulfillment-orders-controller.js';
+import {
+	cancelFulfillmentOrder,
+	handleMovedFulfillmentOrder,
+} from '../controllers/fulfillment-orders-controller.js';
 import {
 	requestToFulfill3PLFulfillmentOrder,
 	send3PLFulfillmentOrder,
@@ -10,6 +16,7 @@ import {
 } from '../controllers/fulfillment-service-controller.js';
 import * as fulfillmentController from '../controllers/fulfillments-controller.js';
 import { handleOrderEdit } from '../controllers/orders-controller.js';
+import { dd } from '../datadog.js';
 import { getOfflineSessionFromStorage } from '../session.js';
 import type {
 	AppSubscription,
@@ -17,6 +24,7 @@ import type {
 	FulfillmentOrderCancellation,
 	FulfillmentOrderCreated,
 	FulfillmentOrderFulfillmentRequested,
+	FulfillmentOrderMoved,
 	OrderEdit,
 } from '../types/shopify.rest.types.js';
 import { checkAppSubscription, gidToRestId } from '../utils/index.js';
@@ -68,12 +76,19 @@ export async function cancelFulfillmentOrderWebhookHandler(
 	cancelFulfillmentOrder(session, fulfillmentOrders.fulfillment_order);
 }
 
-export async function fulfillmentOrderRoutingCompleteWebhookHandler(
+export async function orderRoutingCompleteWebhookHandler(
 	fulfillmentOrder: FulfillmentOrderCreated,
 	shop: string
 ) {
 	httpContext.set('logKey', gidToRestId(fulfillmentOrder.fulfillment_order.id));
 	httpContext.set('subservice', 'fulfillment-order-created');
+	const settings = await getSettingsByDomainAndCourier(shop);
+	if (settings.automaticMethod !== 'ORDER_CREATED') {
+		dd({
+			message: 'Automatic method is not set to ORDER_CREATED',
+		});
+		return;
+	}
 	await requestToFulfill3PLFulfillmentOrder(
 		shop,
 		fulfillmentOrder.fulfillment_order.id
@@ -102,7 +117,7 @@ export async function fulfillmentsCreateWebhookHandler(
 	const session = await getOfflineSessionFromStorage(shop);
 	const hasRequiredSubscription = await checkAppSubscription(
 		session,
-		SUBSCRIPTION_PLANS.ADVANCED
+		SUBSCRIPTION_PLANS.PREMIUM
 	);
 
 	const isFulfilledBased = await isShopFulfilledBased(shop);
@@ -126,4 +141,24 @@ export async function fulfillmentsCreateWebhookHandler(
 		},
 		deliveryData.data
 	);
+}
+
+export async function fulfillmentOrderMovedWebhookHandler(
+	fulfillmentOrder: FulfillmentOrderMoved,
+	shop: string
+) {
+	httpContext.set(
+		'logKey',
+		gidToRestId(fulfillmentOrder.moved_fulfillment_order.id)
+	);
+	httpContext.set('subservice', 'fulfillment-order-moved');
+	const session = await getOfflineSessionFromStorage(shop);
+	const hasRequiredSubscription = await checkAppSubscription(
+		session,
+		SUBSCRIPTION_PLANS.PREMIUM
+	);
+	if (!hasRequiredSubscription) {
+		return;
+	}
+	await handleMovedFulfillmentOrder(session, fulfillmentOrder);
 }

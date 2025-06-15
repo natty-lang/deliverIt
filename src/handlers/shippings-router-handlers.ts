@@ -53,6 +53,6 @@ export async function getHFDShippingLabel(
 	}
 	const hfd = new HFD();
 	const response = await hfd.getShippingLabel({ shippingNumber, token });
-
+	res.set('Content-Type', 'application/pdf'); // or whatever type is appropriate
 	res.status(HTTP_CODES.SUCCESS).send(response);
 }

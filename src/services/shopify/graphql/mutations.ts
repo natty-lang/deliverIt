@@ -49,8 +49,8 @@ mutation FulfillmentServiceDelete($id: ID!) {
 }`;
 
 export const UPDATE_FULFILLMENT_SERVICE = `#graphql
-mutation FulfillmentServiceUpdate($id: ID!, $callbackUrl: URL!) {
-  result: fulfillmentServiceUpdate(id: $id, callbackUrl: $callbackUrl) {
+mutation FulfillmentServiceUpdate($id: ID!, $callbackUrl: URL!, $inventoryManagement: Boolean, $trackingSupport: Boolean) {
+  result: fulfillmentServiceUpdate(id: $id, callbackUrl: $callbackUrl, inventoryManagement: $inventoryManagement, trackingSupport: $trackingSupport) {
     userErrors {
       message
     }
@@ -115,6 +115,21 @@ mutation FulfillmentTrackingInfoUpdate($fulfillmentId: ID!, $trackingInfoInput: 
 export const CREATE_FULFILLMENT_EVENT = `#graphql
 mutation fulfillmentEventCreate($fulfillmentEvent: FulfillmentEventInput!) {
   result: fulfillmentEventCreate(fulfillmentEvent: $fulfillmentEvent) {
+    userErrors {
+      message
+    }
+  }
+}`;
+export const ACCEPT_FULFILLMENT_ORDER = `#graphql
+mutation fulfillmentOrderAcceptFulfillmentRequest($id: ID!) {
+  result: fulfillmentOrderAcceptFulfillmentRequest(id: $id) {
+    fulfillmentOrder {
+      fulfillments(first: 1) {
+        nodes {
+          id
+        }
+      }
+    }
     userErrors {
       message
     }

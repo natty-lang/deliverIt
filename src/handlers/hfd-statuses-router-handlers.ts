@@ -24,7 +24,7 @@ export async function handleHfdStatusUpdate(
 	httpContext.set('logKey', req.body.shipmentId);
 	httpContext.set('subservice', 'hfd-update-status');
 	const session = await getOfflineSessionFromStorage(
-		`${req.params}.myshopify.com`
+		`${req.params.domain}.myshopify.com`
 	);
 	const fulfillmentId = await getFulfillmentByOrderTag(
 		session,

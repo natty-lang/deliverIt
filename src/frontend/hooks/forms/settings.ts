@@ -1,6 +1,8 @@
+import { useAppBridge } from '@shopify/app-bridge-react';
 import {
 	type SubmitResult,
-	// notEmpty,
+	notEmpty,
+	useDirty,
 	useField,
 	useForm,
 } from '@shopify/react-form';
@@ -15,6 +17,7 @@ export function useSettingsForm() {
 		expressShippingMethodName: '',
 		subscriptionPlan: SUBSCRIPTION_PLANS.PREMIUM,
 	};
+	const shopify = useAppBridge();
 
 	const { data, isFetching } = useQuery({
 		queryKey: ['settings'],
@@ -24,6 +27,12 @@ export function useSettingsForm() {
 
 	const mutation = useMutation({
 		mutationFn: submitSettings,
+		onSuccess: (response) => {
+			if (response.status === 'success') {
+				form.makeClean();
+				shopify.toast.show('Settings were saved successfully');
+			}
+		},
 	});
 
 	const {
@@ -31,6 +40,8 @@ export function useSettingsForm() {
 		sendDeliveryTrigger,
 		expressShippingMethodName,
 		subscriptionPlan,
+		fulfillmentServiceToken,
+		fulfillmentServiceClientId,
 	} = data;
 	const form = useForm({
 		fields: {
@@ -46,12 +57,36 @@ export function useSettingsForm() {
 				value: expressShippingMethodName,
 				validates: [],
 			}),
+			fulfillmentServiceToken: useField({
+				value: fulfillmentServiceToken,
+				validates:
+					subscriptionPlan === SUBSCRIPTION_PLANS.PREMIUM
+						? [notEmpty('Fulfillment service token is required')]
+						: [],
+			}),
+			fulfillmentServiceClientId: useField({
+				value: fulfillmentServiceClientId,
+				validates:
+					subscriptionPlan === SUBSCRIPTION_PLANS.PREMIUM
+						? [notEmpty('Fulfillment service client id is required')]
+						: [],
+			}),
 		},
 		onSubmit: async (
 			fieldValues: Omit<AppSettings, 'subscriptionPlan' | 'deliveryCompany'>
-		) => mutation.mutateAsync(fieldValues),
+		) => {
+			return mutation.mutateAsync(fieldValues);
+		},
 	});
-	return { isFetching, form, subscriptionPlan, deliveryCompany };
+
+	const isDirty = useDirty(form.fields);
+	return {
+		isFetching,
+		form,
+		subscriptionPlan,
+		deliveryCompany,
+		isDirty,
+	};
 }
 
 async function getSettings(): Promise<AppSettings> {

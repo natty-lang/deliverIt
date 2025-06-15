@@ -349,3 +349,27 @@ export type FulfillmentOrderFulfillmentRequested = {
 		message: string;
 	};
 };
+
+export type FulfillmentOrderMoved = {
+	original_fulfillment_order: {
+		// Original fulfillment order
+		id: string;
+		status: string;
+		assigned_location_id: string;
+	};
+	moved_fulfillment_order: {
+		// New fulfillment order
+		id: string;
+		status: string;
+		assigned_location_id: string;
+	};
+	destination_location_id: string; // New location id
+	fulfillment_order_line_items_requested: {
+		id: string;
+		quantity: number;
+	}[];
+	source_location: {
+		// Original location id
+		id: string;
+	};
+};

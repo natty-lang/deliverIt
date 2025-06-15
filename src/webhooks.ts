@@ -26,11 +26,13 @@ const handlers: Partial<Record<Topic | PublicTopic, CustomHandler>> = {
 	[WebhookSubscriptionTopic.OrdersEdited]:
 		webhooksHandlers.orderEditWebhookHandler,
 	[WebhookSubscriptionTopic.FulfillmentOrdersOrderRoutingComplete]:
-		webhooksHandlers.fulfillmentOrderRoutingCompleteWebhookHandler,
+		webhooksHandlers.orderRoutingCompleteWebhookHandler,
 	[WebhookSubscriptionTopic.FulfillmentOrdersFulfillmentRequestSubmitted]:
 		webhooksHandlers.fulfillmentOrderFulfillmentRequested,
 	[WebhookSubscriptionTopic.FulfillmentsCreate]:
 		webhooksHandlers.fulfillmentsCreateWebhookHandler,
+	[WebhookSubscriptionTopic.FulfillmentOrdersMoved]:
+		webhooksHandlers.fulfillmentOrderMovedWebhookHandler,
 };
 
 // ** DO NOT MODIFY THE FILE UNDER THIS LINE **

@@ -12,6 +12,7 @@ export { sendOrdersRouter } from './send-orders-router.js';
 export { shippingsRouter } from './shippings-router.js';
 export { settingsRouter } from './settings-router.js';
 export { hfdStatusesRouter } from './hfd-statuses-router.js';
+export { fulfillmentServiceRouter } from './fulfillment-service-router.js';
 
 // Helper function to wrap all route handlers with built-in error handling
 export function registerRoutes(router: Router, routes: RouteHandler[]) {

@@ -20,7 +20,7 @@ export function ShippingType({
 	return (
 		<Box paddingBlockStart="base">
 			<Box paddingBlockEnd="none">
-				<Text>Shipping Type</Text>
+				<Text>Select shipping type</Text>
 			</Box>
 			<ChoiceList
 				choices={[

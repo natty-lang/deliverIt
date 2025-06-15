@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HFD_ORDER_METAFIELD } from '../constants.js';
 import { GET_ORDER_FOR_ADMIN } from '../queries.js';
 import type {
@@ -22,7 +22,7 @@ export function useOrder(
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	async function fetchOrder() {
+	async function fetchOrder(isRefetch = false) {
 		if (!selected || !selected[0]?.id) {
 			return;
 		}
@@ -40,6 +40,7 @@ export function useOrder(
 					},
 				}),
 			});
+
 			if (!res.ok) {
 				setError('Failed to fetch order');
 				setLoading(false);
@@ -48,25 +49,34 @@ export function useOrder(
 			const orderData: { data: GetOrderQuery } = await res.json();
 			const result = orderData.data.result;
 			setOrder(result);
-			console.log(result?.fulfillmentOrders);
 			if (!result?.fulfillmentOrders?.nodes?.length) {
 				return;
 			}
-			const fulfillmentOrder = result.fulfillmentOrders.nodes[0];
-			setSelectedFulfillment({
-				id: fulfillmentOrder.id,
-				status: fulfillmentOrder.status,
-				name: fulfillmentOrder.assignedLocation.location.name ?? '',
-			});
+			const fulfillmentOrder = isRefetch
+				? selectedFulfillment
+				: result.fulfillmentOrders.nodes[0];
+
+			if (!isRefetch) {
+				setSelectedFulfillment({
+					id: fulfillmentOrder.id,
+					status: fulfillmentOrder.status,
+					name:
+						'assignedLocation' in fulfillmentOrder
+							? fulfillmentOrder.assignedLocation.location.name
+							: '',
+				});
+			}
+
 			if (result?.shipmentData?.value) {
 				const saved = JSON.parse(
 					result.shipmentData.value ?? '[]'
 				) as OrderShipmentMetafieldValue[];
 				setShipmentData(
-					saved.find(
-						(i) =>
+					saved.find((i) => {
+						return (
 							Number(i.fulfillmentOrderId) === gidToRestId(fulfillmentOrder.id)
-					) ?? null
+						);
+					}) ?? null
 				);
 			}
 		} catch (err) {
@@ -75,7 +85,21 @@ export function useOrder(
 			setLoading(false);
 		}
 	}
-
+	useEffect(() => {
+		setError(null);
+		if (!order?.shipmentData?.value || !selectedFulfillment) {
+			return;
+		}
+		const saved = JSON.parse(
+			order.shipmentData.value ?? '[]'
+		) as OrderShipmentMetafieldValue[];
+		setShipmentData(
+			saved.find(
+				(i) =>
+					Number(i.fulfillmentOrderId) === gidToRestId(selectedFulfillment.id)
+			) ?? null
+		);
+	}, [order?.shipmentData?.value, selectedFulfillment]);
 	return {
 		order,
 		selectedFulfillment,

@@ -6,10 +6,14 @@ export type GetAppSettingsResponse = {
 	sendDeliveryTrigger?: AutomaticMethod;
 	expressShippingMethodName?: string;
 	subscriptionPlan: (typeof SUBSCRIPTION_PLANS)[keyof typeof SUBSCRIPTION_PLANS];
+	fulfillmentServiceClientId?: string;
+	fulfillmentServiceToken?: string;
 };
 
 export type SetAppSettingsBody = {
 	deliveryCompany: Courier;
 	sendDeliveryTrigger?: AutomaticMethod;
 	expressShippingMethodName?: string;
+	fulfillmentServiceClientId?: string;
+	fulfillmentServiceToken?: string;
 };

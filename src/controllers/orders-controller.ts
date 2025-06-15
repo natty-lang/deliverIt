@@ -241,7 +241,7 @@ export function shouldUpdateShipmentOrder(order: OrderEdit) {
 }
 export async function setMetafield(
 	session: Session,
-	metafieldData: MetafieldsSetInput
+	metafieldData: MetafieldsSetMutationVariables
 ) {
 	return graphql<MetafieldsSetMutation>(session, SET_METAFIELD, metafieldData);
 }
