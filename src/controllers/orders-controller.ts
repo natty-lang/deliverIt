@@ -110,16 +110,19 @@ export async function sendOrdersToHfd(
 	}
 }
 
-export async function handleOrderEdit(session: Session, order: OrderEdit) {
+export async function handleOrderEdit(
+	session: Session,
+	order: OrderEdit['order_edit']
+) {
 	const shouldUpdateShipment = shouldUpdateShipmentOrder(order);
 	if (!shouldUpdateShipment) {
 		dd({
-			message: `Order ${order.id} has no changes in line items or shipping lines`,
+			message: `Order ${order.order_id} has no changes in line items or shipping lines`,
 		});
 		return;
 	}
 	const orderInput: FulfillmentOrdersByOrderIdQueryVariables = {
-		orderId: restIdToGid(order.id, 'Order'),
+		orderId: restIdToGid(order.order_id, 'Order'),
 		tokenNamespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
 		tokenKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
 		shipmentKey: HFD_ORDER_METAFIELD.KEY,
@@ -137,11 +140,11 @@ export async function handleOrderEdit(session: Session, order: OrderEdit) {
 		orderInput
 	);
 	const deliveryData = JSON.parse(
-		graphqlOrder.shipmentData.value ?? '[]'
+		graphqlOrder?.shipmentData?.value ?? '[]'
 	) as OrderShipmentMetafieldValue;
 	if (deliveryData.length === 0) {
 		dd({
-			message: `Order ${order.id} was not sent to delivery company`,
+			message: `Order ${order.order_id} was not sent to delivery company`,
 		});
 		return;
 	}
@@ -155,7 +158,7 @@ export async function handleOrderEdit(session: Session, order: OrderEdit) {
 		);
 	if (!relevantFulfillmentOrders.length) {
 		dd({
-			message: `Order ${order.id} has no changes in line items or shipping lines`,
+			message: `Order ${order.order_id} has no changes in line items or shipping lines`,
 		});
 		return;
 	}
@@ -168,7 +171,8 @@ export async function handleOrderEdit(session: Session, order: OrderEdit) {
 			const hfd = new HFD();
 			const fulfillmentOrderDeliveryData = deliveryData.find(
 				(delivery) =>
-					Number(delivery.fulfillmentOrderId) === Number(fulfillmentOrder.id)
+					Number(delivery.fulfillmentOrderId) ===
+					gidToRestId(fulfillmentOrder.id)
 			);
 			const createDeliveryInput = hfd.setDeliveryInput(
 				graphqlOrder,
@@ -179,14 +183,30 @@ export async function handleOrderEdit(session: Session, order: OrderEdit) {
 				settings?.expressDeliveryName,
 				graphqlOrder.shippingLines?.nodes[0]?.title
 			);
-			await hfd.updateDelivery(session, {
+			const delivery = await hfd.updateDelivery(session, {
 				token: token,
 				...createDeliveryInput,
 				trackingNumber: fulfillmentOrderDeliveryData?.trackingNumber ?? '', // '' is added for typescript, all relevantFulfillmentOrders has fulfillmentOrderDeliveryData
 			});
+
+			const currentFulfillOrder = deliveryData.find(
+				(order) => order.fulfillmentOrderId === gidToRestId(fulfillmentOrder.id)
+			);
+			if (currentFulfillOrder) {
+				currentFulfillOrder.trackingNumber = String(delivery.trackingNumber);
+				currentFulfillOrder.shippingNumber = String(delivery.shippingNumber);
+			}
+			await updateShipmentMetafield(
+				session,
+				{ orderId: graphqlOrder.id, shipmentData: deliveryData },
+				HFD_ORDER_METAFIELD
+			);
+			await addTag(session, graphqlOrder.id, [
+				`${COURIERS.HFD}-${delivery.shippingNumber}`,
+			]);
 		} catch (error) {
 			dd({
-				message: `Order ${order.id} has error: ${error instanceof Error && error.message}`,
+				message: `Order ${order.order_id} has error: ${error instanceof Error && error.message}`,
 				status: 'error',
 			});
 		}
@@ -231,7 +251,7 @@ export async function addTag(
 	return graphql<AddTagsMutation>(session, ADD_TAGS, tagAddInput);
 }
 
-export function shouldUpdateShipmentOrder(order: OrderEdit) {
+export function shouldUpdateShipmentOrder(order: OrderEdit['order_edit']) {
 	return (
 		order.line_items.additions.length > 0 ||
 		order.line_items.removals.length > 0 ||

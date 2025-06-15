@@ -286,27 +286,28 @@ export type AppSubscription = {
 };
 
 export type OrderEdit = {
-	id: number;
-	app_id: number;
-	created_at: string;
-	committed_at: string;
-	notify_customer: boolean;
-	order_id: number;
-	staff_note: string;
-	user_id: number;
-	line_items: {
-		additions: { id: number; delta: number }[]; // LineItem id, delta is quantity
-		removals: { id: number; delta: number }[];
-	};
-	discounts: {
-		line_item: {
+	order_edit: {
+		app_id: number;
+		created_at: string;
+		committed_at: string;
+		notify_customer: boolean;
+		order_id: number;
+		staff_note: string;
+		user_id: number;
+		line_items: {
+			additions: { id: number; delta: number }[]; // LineItem id, delta is quantity
+			removals: { id: number; delta: number }[];
+		};
+		discounts: {
+			line_item: {
+				additions: { id: number; delta: number }[];
+				removals: { id: number; delta: number }[];
+			};
+		};
+		shipping_lines: {
 			additions: { id: number; delta: number }[];
 			removals: { id: number; delta: number }[];
 		};
-	};
-	shipping_lines: {
-		additions: { id: number; delta: number }[];
-		removals: { id: number; delta: number }[];
 	};
 };
 

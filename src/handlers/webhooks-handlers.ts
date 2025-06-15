@@ -43,7 +43,7 @@ export async function appSubscriptionsUpdateWebhookHandler(
 }
 
 export async function orderEditWebhookHandler(order: OrderEdit, shop: string) {
-	httpContext.set('logKey', order.id);
+	httpContext.set('logKey', order.order_edit.order_id);
 	httpContext.set('subservice', 'order-edited');
 	const session = await getOfflineSessionFromStorage(shop);
 	const hasRequiredSubscription = await checkAppSubscription(
@@ -53,7 +53,7 @@ export async function orderEditWebhookHandler(order: OrderEdit, shop: string) {
 	if (!hasRequiredSubscription) {
 		return;
 	}
-	handleOrderEdit(session, order);
+	handleOrderEdit(session, order.order_edit);
 }
 
 export async function cancelFulfillmentOrderWebhookHandler(

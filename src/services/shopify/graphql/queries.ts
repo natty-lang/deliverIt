@@ -87,6 +87,9 @@ export const GET_FULFILLMENT_ORDER_DETAILS = `#graphql
           id
           sku
           totalQuantity
+          lineItem {
+            id
+          }
         }
       }
     }
@@ -166,6 +169,9 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
           lineItems(first: 250) {
             nodes {
               id
+              lineItem {
+                id
+              }
             }
           }
           id
@@ -269,6 +275,9 @@ query FulfillmentDetails($id: ID!, $tokenNamespace: String!, $tokenKey: String!,
             id
             sku
             totalQuantity
+            lineItem {
+              id
+            }
           }
         }
       }

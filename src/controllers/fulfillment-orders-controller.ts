@@ -68,7 +68,7 @@ export async function cancelFulfillmentOrder(
 			fulfillmentOrderInput
 		);
 		const shipmentData = JSON.parse(
-			graphqlFulfillmentOrder.order.shipmentData?.value ?? '[]'
+			graphqlFulfillmentOrder?.order?.shipmentData?.value ?? '[]'
 		) as OrderShipmentMetafieldValue;
 		const deliveryData = getFulfillmentOrderDelivery(
 			shipmentData,
@@ -277,7 +277,7 @@ export function getFulfillmentOrderDelivery(
 export function getUpdatedFulfillmentOrders(
 	shipmentData: OrderShipmentMetafieldValue,
 	fulfillmentOrders: GraphqlFulfillmentOrder[],
-	editedOrder: OrderEdit
+	editedOrder: OrderEdit['order_edit']
 ): GraphqlFulfillmentOrder[] {
 	// If shipping lines were modified, we need to update all fulfillment orders
 	if (
@@ -303,7 +303,8 @@ export function getUpdatedFulfillmentOrders(
 			return [];
 		}
 		const hasModifiedLineItems = fulfillmentOrder.lineItems?.nodes?.some(
-			(lineItem) => modifiedLineItemIds.includes(gidToRestId(lineItem.id))
+			(lineItem) =>
+				modifiedLineItemIds.includes(gidToRestId(lineItem.lineItem.id))
 		);
 
 		return hasModifiedLineItems ? [fulfillmentOrder] : [];
