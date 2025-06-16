@@ -36,6 +36,8 @@ export async function getAppSettings(
 		expressShippingMethodName: settings?.expressDeliveryName ?? undefined,
 		fulfillmentServiceToken: undefined,
 		fulfillmentServiceClientId: undefined,
+		fulfillmentServiceExpressToken: undefined,
+		fulfillmentServiceExpressClientId: undefined,
 	};
 	if (subscriptionPlan === SUBSCRIPTION_PLANS.PREMIUM) {
 		const fulfillmentService = await getHFDFulfillmentService(session);
@@ -43,6 +45,10 @@ export async function getAppSettings(
 			fulfillmentService?.location?.token?.value;
 		response.fulfillmentServiceClientId =
 			fulfillmentService?.location?.clientId?.value;
+		response.fulfillmentServiceExpressToken =
+			fulfillmentService?.location?.expressToken?.value;
+		response.fulfillmentServiceExpressClientId =
+			fulfillmentService?.location?.expressClientId?.value;
 	}
 	res.status(HTTP_CODES.SUCCESS).json(response);
 }
@@ -59,9 +65,16 @@ export async function setAppSettings(
 	const {
 		fulfillmentServiceToken: token,
 		fulfillmentServiceClientId: clientId,
+		fulfillmentServiceExpressToken: expressToken,
+		fulfillmentServiceExpressClientId: expressClientId,
 	} = req.body;
-	if (token && clientId) {
-		await set3plLocationMetafields(session, { token, clientId });
+	if ((token && clientId) || (expressToken && expressClientId)) {
+		await set3plLocationMetafields(session, {
+			token,
+			clientId,
+			expressToken,
+			expressClientId,
+		});
 	}
 	res.status(HTTP_CODES.SUCCESS).json({
 		success: true,

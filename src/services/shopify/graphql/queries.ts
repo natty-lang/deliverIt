@@ -199,7 +199,7 @@ export const GET_FULFILLMENT_ORDERS_BY_ORDER_ID = `#graphql
   }
 `;
 export const GET_FULFILLMENT_SERVICE = `#graphql
-query ShopFulfillmentServices($tokenNamespace: String!, $tokenKey: String!, $clientIdNamespace: String!, $clientIdKey: String!) {
+query ShopFulfillmentServices($tokenNamespace: String!, $tokenKey: String!, $clientIdNamespace: String!, $clientIdKey: String!, $expressToken: String!, $expressClientId: String!) {
   result: shop {
     fulfillmentServices{
       handle
@@ -210,6 +210,12 @@ query ShopFulfillmentServices($tokenNamespace: String!, $tokenKey: String!, $cli
           value
         }
         clientId: metafield(namespace: $clientIdNamespace, key: $clientIdKey) {
+          value
+        }
+        expressToken: metafield(namespace: $tokenNamespace, key: $expressToken) {
+          value
+        }
+        expressClientId: metafield(namespace: $clientIdNamespace, key: $expressClientId) {
           value
         }
       }

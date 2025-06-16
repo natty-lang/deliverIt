@@ -8,6 +8,8 @@ export type GetAppSettingsResponse = {
 	subscriptionPlan: (typeof SUBSCRIPTION_PLANS)[keyof typeof SUBSCRIPTION_PLANS];
 	fulfillmentServiceClientId?: string;
 	fulfillmentServiceToken?: string;
+	fulfillmentServiceExpressToken?: string;
+	fulfillmentServiceExpressClientId?: string;
 };
 
 export type SetAppSettingsBody = {
@@ -16,4 +18,6 @@ export type SetAppSettingsBody = {
 	expressShippingMethodName?: string;
 	fulfillmentServiceClientId?: string;
 	fulfillmentServiceToken?: string;
+	fulfillmentServiceExpressToken?: string;
+	fulfillmentServiceExpressClientId?: string;
 };

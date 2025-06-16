@@ -21,6 +21,8 @@ export function SettingsForm() {
 			expressShippingMethodName,
 			fulfillmentServiceToken,
 			fulfillmentServiceClientId,
+			fulfillmentServiceExpressToken,
+			fulfillmentServiceExpressClientId,
 		},
 		submit,
 		submitting,
@@ -48,6 +50,10 @@ export function SettingsForm() {
 						sendDeliveryTrigger={sendDeliveryTrigger}
 						fulfillmentServiceToken={fulfillmentServiceToken}
 						fulfillmentServiceClientId={fulfillmentServiceClientId}
+						fulfillmentServiceExpressToken={fulfillmentServiceExpressToken}
+						fulfillmentServiceExpressClientId={
+							fulfillmentServiceExpressClientId
+						}
 					/>
 				)}
 

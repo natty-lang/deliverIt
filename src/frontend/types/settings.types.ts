@@ -7,6 +7,8 @@ export type AppSettings = {
 	subscriptionPlan: (typeof SUBSCRIPTION_PLANS)[keyof typeof SUBSCRIPTION_PLANS];
 	fulfillmentServiceToken?: string;
 	fulfillmentServiceClientId?: string;
+	fulfillmentServiceExpressToken?: string;
+	fulfillmentServiceExpressClientId?: string;
 };
 
 export type AutomaticMethod =

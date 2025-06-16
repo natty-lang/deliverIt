@@ -1,4 +1,4 @@
-import { FormLayout, Select, Text } from '@shopify/polaris';
+import { Box, Divider, FormLayout, Select, Text } from '@shopify/polaris';
 import type {
 	AppSettings,
 	AutomaticMethod,
@@ -18,12 +18,22 @@ type PremiumSettingsProps = {
 		value: AppSettings['fulfillmentServiceClientId'];
 		onChange: (value: AppSettings['fulfillmentServiceClientId']) => void;
 	};
+	fulfillmentServiceExpressToken: {
+		value: AppSettings['fulfillmentServiceExpressToken'];
+		onChange: (value: AppSettings['fulfillmentServiceExpressToken']) => void;
+	};
+	fulfillmentServiceExpressClientId: {
+		value: AppSettings['fulfillmentServiceExpressClientId'];
+		onChange: (value: AppSettings['fulfillmentServiceExpressClientId']) => void;
+	};
 };
 
 export function PremiumSettings({
 	sendDeliveryTrigger,
 	fulfillmentServiceToken,
 	fulfillmentServiceClientId,
+	fulfillmentServiceExpressToken,
+	fulfillmentServiceExpressClientId,
 }: PremiumSettingsProps) {
 	const sendOrderOptions = [
 		{ label: 'Order Created', value: 'ORDER_CREATED' },
@@ -45,8 +55,14 @@ export function PremiumSettings({
 				}
 			/>
 			<LocationCredentials
+				titleText="HFD Credentials"
 				fulfillmentServiceToken={fulfillmentServiceToken}
 				fulfillmentServiceClientId={fulfillmentServiceClientId}
+			/>
+			<LocationCredentials
+				titleText="Next Day Delivery Credentials"
+				fulfillmentServiceToken={fulfillmentServiceExpressToken}
+				fulfillmentServiceClientId={fulfillmentServiceExpressClientId}
 			/>
 		</FormLayout>
 	);

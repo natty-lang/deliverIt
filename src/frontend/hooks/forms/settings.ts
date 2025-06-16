@@ -42,6 +42,8 @@ export function useSettingsForm() {
 		subscriptionPlan,
 		fulfillmentServiceToken,
 		fulfillmentServiceClientId,
+		fulfillmentServiceExpressToken,
+		fulfillmentServiceExpressClientId,
 	} = data;
 	const form = useForm({
 		fields: {
@@ -70,6 +72,14 @@ export function useSettingsForm() {
 					subscriptionPlan === SUBSCRIPTION_PLANS.PREMIUM
 						? [notEmpty('Fulfillment service client id is required')]
 						: [],
+			}),
+			fulfillmentServiceExpressToken: useField({
+				value: fulfillmentServiceExpressToken,
+				validates: [],
+			}),
+			fulfillmentServiceExpressClientId: useField({
+				value: fulfillmentServiceExpressClientId,
+				validates: [],
 			}),
 		},
 		onSubmit: async (

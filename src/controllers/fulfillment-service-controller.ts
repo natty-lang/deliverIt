@@ -32,8 +32,8 @@ import type {
 	ShopFulfillmentServicesQuery,
 	ShopFulfillmentServicesQueryVariables,
 } from '../types/generated/admin/admin.generated.js';
+import type { MetafieldsSetInput } from '../types/shopify.graphql.types.js';
 import { checkAppSubscription, config } from '../utils/index.js';
-import { getSettingsByDomainAndCourier } from './app-controller.js';
 import { sendToHfd } from './fulfillment-orders-controller.js';
 
 export async function deleteFulfillmentService(
@@ -58,6 +58,9 @@ export async function getHFDFulfillmentService(session: Session) {
 		clientIdNamespace:
 			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
 		clientIdKey: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+		expressToken: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+		expressClientId:
+			HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
 	};
 	const fulfillmentServices = await graphql<ShopFulfillmentServicesQuery>(
 		session,
@@ -212,27 +215,56 @@ export async function requestToFulfill3PLFulfillmentOrder(
 
 export async function set3plLocationMetafields(
 	session: Session,
-	{ token, clientId }: { token: string; clientId: string }
+	{
+		token,
+		clientId,
+		expressToken,
+		expressClientId,
+	}: {
+		token?: string;
+		clientId?: string;
+		expressToken?: string;
+		expressClientId?: string;
+	}
 ) {
 	const service = await getHFDFulfillmentService(session);
 	if (!service) {
 		return;
 	}
+
+	const metafields: MetafieldsSetInput[] = [];
+	if (token && clientId) {
+		metafields.push({
+			namespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
+			key: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
+			value: token,
+			ownerId: service.location.id,
+		});
+		metafields.push({
+			namespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
+			key: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
+			value: clientId,
+			ownerId: service.location.id,
+		});
+	}
+	if (expressToken && expressClientId) {
+		metafields.push({
+			namespace:
+				HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.namespace,
+			key: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_TOKEN.key,
+			value: expressToken,
+			ownerId: service.location.id,
+		});
+		metafields.push({
+			namespace:
+				HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.namespace,
+			key: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_EXPRESS_CLIENT_ID.key,
+			value: expressClientId,
+			ownerId: service.location.id,
+		});
+	}
 	const setLocationMetafieldsInput: MetafieldsSetMutationVariables = {
-		metafields: [
-			{
-				namespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.namespace,
-				key: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_TOKEN.key,
-				value: token,
-				ownerId: service.location.id,
-			},
-			{
-				namespace: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.namespace,
-				key: HFD_LOCATION_METAFIELDS_DEFINITIONS.HFD_CLIENT_ID.key,
-				value: clientId,
-				ownerId: service.location.id,
-			},
-		],
+		metafields,
 	};
 	await graphql<MetafieldsSetMutation>(
 		session,

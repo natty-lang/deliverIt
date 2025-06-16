@@ -1,8 +1,9 @@
-import { Divider, FormLayout, TextField } from '@shopify/polaris';
+import { Box, Divider, FormLayout, Text, TextField } from '@shopify/polaris';
 import React from 'react';
 import type { AppSettings } from '../../types/settings.types.js';
 
 type LocationCredentialsProps = {
+	titleText: string;
 	fulfillmentServiceToken: {
 		value: AppSettings['fulfillmentServiceToken'];
 		onChange: (value: AppSettings['fulfillmentServiceToken']) => void;
@@ -16,21 +17,25 @@ type LocationCredentialsProps = {
 export function LocationCredentials({
 	fulfillmentServiceToken,
 	fulfillmentServiceClientId,
+	titleText,
 }: LocationCredentialsProps) {
 	return (
-		<FormLayout.Group>
-			<TextField
-				label="Fulfillment Service Token"
-				type="text"
-				autoComplete=""
-				{...fulfillmentServiceToken}
-			/>
-			<TextField
-				label="Fulfillment Service Client ID"
-				type="text"
-				autoComplete=""
-				{...fulfillmentServiceClientId}
-			/>
-		</FormLayout.Group>
+		<Box>
+			<Text as="h5">{titleText}</Text>
+			<FormLayout.Group>
+				<TextField
+					label="Token"
+					type="text"
+					autoComplete=""
+					{...fulfillmentServiceToken}
+				/>
+				<TextField
+					label="Client ID"
+					type="text"
+					autoComplete=""
+					{...fulfillmentServiceClientId}
+				/>
+			</FormLayout.Group>
+		</Box>
 	);
 }
