@@ -170,12 +170,11 @@ export class HFD extends DeliveryCourier {
 			cityName: order.destination?.city,
 			streetName: order.destination?.address1,
 			packsHaloch: request.packages,
-			houseNum: order.destination?.address2,
+			apartment: order.destination?.address2,
 			telFirst: order.destination?.phone,
 			addressRemarks: request.remarks,
 			email: order.destination?.email,
 			referenceNum1: order.orderName,
-			referenceNum2: '',
 			pudoCodeDestination: request.pickupPointId
 				? Number(request.pickupPointId)
 				: undefined,
