@@ -47,6 +47,7 @@ export async function cancelFulfillmentOrder(
 		| FulfillmentOrderCancellation['fulfillment_order']
 		| FulfillmentOrderMoved['original_fulfillment_order']
 ) {
+	let orderId: string | undefined = undefined;
 	try {
 		const settings = await getSettingsByDomainAndCourier(session.shop);
 		const fulfillmentOrderInput: FulfillmentOrderShowQueryVariables = {
@@ -67,6 +68,7 @@ export async function cancelFulfillmentOrder(
 			GET_FULFILLMENT_ORDER_DETAILS,
 			fulfillmentOrderInput
 		);
+		orderId = graphqlFulfillmentOrder?.order?.id;
 		const shipmentData = JSON.parse(
 			graphqlFulfillmentOrder?.order?.shipmentData?.value ?? '[]'
 		) as OrderShipmentMetafieldValue;
@@ -95,9 +97,13 @@ export async function cancelFulfillmentOrder(
 		});
 		return { success: true, message: 'Fulfillment order was cancelled' };
 	} catch (e) {
+		const errorMessage =
+			e instanceof Error ? e.message : 'Error in cancel delivery';
+		if (orderId) {
+			await ordersController.addTag(session, orderId, [errorMessage]);
+		}
 		dd({
-			message:
-				e instanceof Error ? e.message : 'Error in cancelFulfillmentOrder',
+			message: errorMessage,
 			status: 'error',
 		});
 	}

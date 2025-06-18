@@ -205,8 +205,11 @@ export async function handleOrderEdit(
 				`${COURIERS.HFD}-${delivery.shippingNumber}`,
 			]);
 		} catch (error) {
+			const errorMessage =
+				error instanceof Error ? error.message : 'Error in edit order';
+			await addTag(session, graphqlOrder.id, [errorMessage]);
 			dd({
-				message: `Order ${order.order_id} has error: ${error instanceof Error && error.message}`,
+				message: `Order ${order.order_id} has error: ${errorMessage}`,
 				status: 'error',
 			});
 		}

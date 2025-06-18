@@ -38,7 +38,6 @@ export function PremiumSettings({
 	const sendOrderOptions = [
 		{ label: 'Order Created', value: 'ORDER_CREATED' },
 		{ label: 'Fulfillment Created', value: 'FULFILLMENT_CREATED' },
-		{ label: 'Delayed', value: 'DELAYED' },
 		{ label: 'Manual', value: 'MANUAL' },
 	];
 	return (

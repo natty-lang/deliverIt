@@ -52,6 +52,5 @@ enum Courier {
 enum AutomaticMethod {
   ORDER_CREATED
   FULFILLMENT_CREATED
-  DELAYED
   MANUAL
 }

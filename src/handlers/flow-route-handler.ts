@@ -30,12 +30,9 @@ export async function sendHFDFlowSingleOrder(
 		return;
 	}
 	const settings = await getSettingsByDomainAndCourier(req.body.shopify_domain);
-	if (
-		settings.automaticMethod !== 'DELAYED' &&
-		settings.automaticMethod !== 'MANUAL'
-	) {
+	if (settings.automaticMethod !== 'MANUAL') {
 		dd({
-			message: 'Automatic method is not set to DELAYED or MANUAL',
+			message: 'Automatic method is not set to MANUAL',
 		});
 		return;
 	}

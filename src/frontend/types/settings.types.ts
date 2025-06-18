@@ -14,5 +14,4 @@ export type AppSettings = {
 export type AutomaticMethod =
 	| 'ORDER_CREATED'
 	| 'FULFILLMENT_CREATED'
-	| 'DELAYED'
 	| 'MANUAL';
