@@ -8,6 +8,7 @@ import type {
 	GraphqlFulfillmentOrder,
 	GraphqlOrder,
 } from '../../controllers/fulfillment-orders-controller.js';
+import { addTag } from '../../controllers/orders-controller.js';
 import { monitoredAxios } from '../../libs/axios/index.js';
 import type { Session } from '../../session.js';
 import type {
@@ -42,11 +43,8 @@ export class HFD extends DeliveryCourier {
 			session.shop,
 			COURIERS.HFD
 		);
-		const { token, ...requestBody } = await this.getFulfillmentOrderData(
-			session,
-			request,
-			settings
-		);
+		const { token, orderId, ...requestBody } =
+			await this.getFulfillmentOrderData(session, request, settings);
 		const { data } = await monitoredAxios.post<HFDCreateDeliveryResponse>(
 			`${config('hfdApiUrl')}/create`,
 			requestBody,
@@ -59,6 +57,9 @@ export class HFD extends DeliveryCourier {
 		);
 
 		if (data.errorCode !== '0' && data.errorCode !== 'NULL') {
+			await addTag(session, orderId, [
+				`HFD cancel error: ${data.errorMessage}`,
+			]);
 			throw new Error(`HFD API Error: ${data.errorMessage}`);
 		}
 
@@ -161,6 +162,7 @@ export class HFD extends DeliveryCourier {
 		);
 		return {
 			token,
+			orderId: order.order.id,
 			clientNumber: clientId,
 			mesiraIsuf: 'מסירה',
 			shipmentTypeCode: request.shippingType,

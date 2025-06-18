@@ -100,7 +100,9 @@ export async function cancelFulfillmentOrder(
 		const errorMessage =
 			e instanceof Error ? e.message : 'Error in cancel delivery';
 		if (orderId) {
-			await ordersController.addTag(session, orderId, [errorMessage]);
+			await ordersController.addTag(session, orderId, [
+				`HFD cancel error: ${errorMessage.replace('HFD API Error:', '')}`,
+			]);
 		}
 		dd({
 			message: errorMessage,
